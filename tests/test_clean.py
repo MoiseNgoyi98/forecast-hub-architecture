@@ -276,3 +276,33 @@ def _holiday_types() -> dict[str, list[str]]:
             "unforeseeable_event_prefixes",
         ]
     }
+
+
+def test_panel_steps_run_in_their_documented_order() -> None:
+    assert [step.name for step in cleaning.PANEL_STEPS] == [
+        "closed_flags",
+        "promo_recorded",
+        "calendar",
+        "static",
+        "holidays",
+        "oil",
+        "transactions",
+        "schema",
+    ]
+
+
+def test_a_new_step_extends_the_panel_without_changing_the_others(
+    panel: pd.DataFrame,
+) -> None:
+    """A step placed before the schema step changes only what it is meant to change."""
+    no_promotions = cleaning.PanelStep(
+        "no_promotions", lambda rows, inputs: rows.assign(onpromotion=0)
+    )
+    steps = [*cleaning.PANEL_STEPS[:-1], no_promotions, cleaning.PANEL_STEPS[-1]]
+    changed = cleaning.build_panel(
+        make_raw(), STORES, FAMILIES, PANEL_CONFIG, closure_min_days=15, steps=steps
+    )
+    assert (changed["onpromotion"] == 0).all()
+    pd.testing.assert_frame_equal(
+        changed.drop(columns="onpromotion"), panel.drop(columns="onpromotion")
+    )

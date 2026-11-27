@@ -1,12 +1,15 @@
 """Cleaning steps that turn the raw files into one daily panel.
 
 Each function does one transformation and can be tested on toy frames.
-:func:`build_panel` chains them in the order used by scripts/build_panel.py.
+:func:`build_panel` builds the daily grid and runs the steps of
+:data:`PANEL_STEPS` in order (a pipeline of :class:`PanelStep`).
 Decisions D3-D7 are documented in docs/decisions.md.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -260,35 +263,108 @@ def enforce_schema(panel: pd.DataFrame) -> pd.DataFrame:
     return panel[list(PANEL_COLUMNS)].astype(dtypes)
 
 
+@dataclass(frozen=True)
+class PanelInputs:
+    """What every cleaning step may read: the raw files and the panel settings."""
+
+    raw: dict[str, pd.DataFrame]
+    stores: list[int]
+    families: list[str]
+    settings: dict[str, Any]
+    closure_min_days: int
+
+
+@dataclass(frozen=True)
+class PanelStep:
+    """One cleaning step: a name and a function from panel to panel."""
+
+    name: str
+    apply: Callable[[pd.DataFrame, PanelInputs], pd.DataFrame]
+
+
+def _closed_flags(panel: pd.DataFrame, inputs: PanelInputs) -> pd.DataFrame:
+    closed_dates = store_closed_dates(
+        inputs.raw["train"], inputs.stores, inputs.closure_min_days
+    )
+    return add_closed_flags(panel, closed_dates, inputs.settings["closed_days"])
+
+
+def _promo_recorded(panel: pd.DataFrame, inputs: PanelInputs) -> pd.DataFrame:
+    return add_promo_recorded(panel, str(inputs.settings["promo_recorded_from"]))
+
+
+def _calendar(panel: pd.DataFrame, inputs: PanelInputs) -> pd.DataFrame:
+    return add_calendar(
+        panel,
+        inputs.settings["payday_day_of_month"],
+        [str(day) for day in inputs.settings["earthquake_period"]],
+    )
+
+
+def _static(panel: pd.DataFrame, inputs: PanelInputs) -> pd.DataFrame:
+    return add_static(panel, inputs.raw["stores"])
+
+
+def _holidays(panel: pd.DataFrame, inputs: PanelInputs) -> pd.DataFrame:
+    settings = inputs.settings
+    holidays = aggregate_holidays(
+        inputs.raw["holidays_events"],
+        day_off_types=settings["day_off_types"],
+        event_types=settings["event_types"],
+        work_day_types=settings["work_day_types"],
+        unforeseeable_event_prefixes=settings["unforeseeable_event_prefixes"],
+    )
+    return add_holidays(panel, holidays)
+
+
+def _oil(panel: pd.DataFrame, inputs: PanelInputs) -> pd.DataFrame:
+    start, end = str(inputs.settings["start"]), str(inputs.settings["end"])
+    return add_oil(panel, daily_oil(inputs.raw["oil"], start, end))
+
+
+def _transactions(panel: pd.DataFrame, inputs: PanelInputs) -> pd.DataFrame:
+    return add_transactions(panel, inputs.raw["transactions"])
+
+
+def _schema(panel: pd.DataFrame, inputs: PanelInputs) -> pd.DataFrame:
+    return enforce_schema(panel).sort_values(KEYS).reset_index(drop=True)
+
+
+# The cleaning steps in their order; the schema step comes last.
+PANEL_STEPS: tuple[PanelStep, ...] = (
+    PanelStep("closed_flags", _closed_flags),
+    PanelStep("promo_recorded", _promo_recorded),
+    PanelStep("calendar", _calendar),
+    PanelStep("static", _static),
+    PanelStep("holidays", _holidays),
+    PanelStep("oil", _oil),
+    PanelStep("transactions", _transactions),
+    PanelStep("schema", _schema),
+)
+
+
 def build_panel(
     raw: dict[str, pd.DataFrame],
     stores: list[int],
     families: list[str],
     panel_config: dict[str, Any],
     closure_min_days: int,
+    steps: Sequence[PanelStep] = PANEL_STEPS,
 ) -> pd.DataFrame:
-    """Run every cleaning step and return the schema-conformant panel."""
-    start, end = str(panel_config["start"]), str(panel_config["end"])
-    closed_days = panel_config["closed_days"]
+    """Build the daily grid, then run every cleaning step in order.
 
-    panel = build_grid(raw["train"], stores, families, start, end, closed_days)
-    closed_dates = store_closed_dates(raw["train"], stores, closure_min_days)
-    panel = add_closed_flags(panel, closed_dates, closed_days)
-    panel = add_promo_recorded(panel, str(panel_config["promo_recorded_from"]))
-    panel = add_calendar(
-        panel,
-        panel_config["payday_day_of_month"],
-        [str(d) for d in panel_config["earthquake_period"]],
+    ``steps`` defaults to :data:`PANEL_STEPS`; a new source (another covariate)
+    is one more step placed before the schema step.
+    """
+    inputs = PanelInputs(raw, stores, families, panel_config, closure_min_days)
+    panel = build_grid(
+        raw["train"],
+        stores,
+        families,
+        str(panel_config["start"]),
+        str(panel_config["end"]),
+        panel_config["closed_days"],
     )
-    panel = add_static(panel, raw["stores"])
-    holidays = aggregate_holidays(
-        raw["holidays_events"],
-        day_off_types=panel_config["day_off_types"],
-        event_types=panel_config["event_types"],
-        work_day_types=panel_config["work_day_types"],
-        unforeseeable_event_prefixes=panel_config["unforeseeable_event_prefixes"],
-    )
-    panel = add_holidays(panel, holidays)
-    panel = add_oil(panel, daily_oil(raw["oil"], start, end))
-    panel = add_transactions(panel, raw["transactions"])
-    return enforce_schema(panel).sort_values(KEYS).reset_index(drop=True)
+    for step in steps:
+        panel = step.apply(panel, inputs)
+    return panel

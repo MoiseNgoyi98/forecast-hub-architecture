@@ -57,9 +57,12 @@ class LeakageGuard(Forecaster):
                 f"{self.name}: past holds dates after the origin {origin.date()}."
             )
         last_target = origin + pd.Timedelta(days=self.horizon)
-        if len(future_known) and not future_known["date"].between(
-            origin + pd.Timedelta(days=1), last_target
-        ).all():
+        if (
+            len(future_known)
+            and not future_known["date"]
+            .between(origin + pd.Timedelta(days=1), last_target)
+            .all()
+        ):
             raise LeakageError(
                 f"{self.name}: future_known holds dates outside "
                 f"{(origin + pd.Timedelta(days=1)).date()} ... {last_target.date()}."
