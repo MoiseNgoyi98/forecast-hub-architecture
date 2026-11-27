@@ -2,7 +2,7 @@
 #
 # Groups list feature column names only. Whether a column may enter the
 # future window is NOT decided here: it follows from its availability in
-# src/data/schema.py or in the derived-feature registry of src/features/build.py.
+# src/domain/schema.py or in the derived-feature registry of src/features/build.py.
 
 # Same weekday one year earlier; a closed source day steps back one more week
 # (as in the seasonal-naive baseline).

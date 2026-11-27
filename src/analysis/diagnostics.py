@@ -16,8 +16,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.data.panel import load_panel
 from src.features.build import SERIES_KEYS
+from src.infrastructure.panel_store import load_panel
 
 FORECAST_KEYS = ["origin_date", *SERIES_KEYS, "h"]
 SPIKE, HOLIDAY, CLOSURE_NEIGHBOUR, OTHER = (

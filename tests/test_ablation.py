@@ -22,7 +22,7 @@ from src.analysis.ablation import (
     mean_over_seeds,
     slice_wape,
 )
-from src.data.schema import columns_with
+from src.domain.schema import columns_with
 from src.features.build import (
     availability,
     block_columns,

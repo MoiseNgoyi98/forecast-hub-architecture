@@ -65,7 +65,7 @@ from src.analysis.figures import (
     plot_series_by_horizon,
 )
 from src.analysis.holdout import mark_undefined
-from src.data.split import get_periods
+from src.domain.periods import get_periods
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import BASE_CONFIG_PATH
 

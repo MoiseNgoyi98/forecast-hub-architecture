@@ -15,17 +15,17 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data.panel import load_panel, panel_path
-from src.data.schema import PANEL_COLUMNS, columns_with
-from src.data.split import (
+from src.domain.periods import (
     check_training_targets,
     evaluation_origins,
     get_origins,
     get_periods,
     slice_period,
 )
-from src.data.windows import Example, build_example, input_columns
+from src.domain.schema import PANEL_COLUMNS, columns_with
+from src.domain.windows import Example, build_example, input_columns
 from src.infrastructure.config import load_config
+from src.infrastructure.panel_store import load_panel, panel_path
 from src.infrastructure.paths import BASE_CONFIG_PATH
 from tests.synthetic import SYNTHETIC_CONFIG, SYNTHETIC_SERIES, make_synthetic_panel
 

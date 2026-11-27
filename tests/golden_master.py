@@ -28,9 +28,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.data.panel import load_panel
-from src.data.split import evaluation_origins, slice_period
 from src.domain.configuration import apply_overrides
+from src.domain.periods import evaluation_origins, slice_period
 from src.eval.backtest import (
     SERIES_KEYS,
     BacktestResult,
@@ -42,6 +41,7 @@ from src.eval.backtest import (
 from src.eval.metrics import validate_predictions
 from src.features.build import load_feature_config
 from src.infrastructure.config import load_config
+from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
 from src.models.base import Forecaster
 from src.train.launch import frozen_overrides

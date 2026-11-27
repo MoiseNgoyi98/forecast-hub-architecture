@@ -1,11 +1,11 @@
-"""Tests for src/data/audit.py on tiny synthetic DataFrames."""
+"""Tests for src/domain/audit.py on tiny synthetic DataFrames."""
 
 from __future__ import annotations
 
 import pandas as pd
 import pytest
 
-from src.data import audit
+from src.domain import audit
 
 
 def make_train(

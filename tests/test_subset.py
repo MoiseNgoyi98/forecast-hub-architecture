@@ -1,4 +1,4 @@
-"""Tests for src/data/subset.py on a small synthetic store x family panel."""
+"""Tests for src/domain/subset.py on a small synthetic store x family panel."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data import subset
+from src.domain import subset
 
 TRAIN_END = "2014-04-30"
 FAMILY_LEVELS = {"GAP": 200.0, "SPARSE": 150.0, "BIG": 100.0, "SMALL": 10.0}

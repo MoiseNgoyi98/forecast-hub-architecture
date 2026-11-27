@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data.schema import columns_with
+from src.domain.schema import columns_with
 from src.features.build import (
     CategoryEncoder,
     FeaturePipeline,

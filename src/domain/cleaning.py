@@ -12,8 +12,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.data import audit
-from src.data.schema import PANEL_COLUMNS
+from src.domain import audit
+from src.domain.schema import PANEL_COLUMNS
 
 KEYS = ["date", "store_nbr", "family"]
 # Join keys of each holiday scope; the scope name matches holidays_events.locale.
@@ -114,7 +114,7 @@ def add_calendar(
     """Calendar features.
 
     All are known in advance except ``earthquake_period``, which is an
-    analysis flag (see src/data/schema.py).
+    analysis flag (see src/domain/schema.py).
     """
     dates = panel["date"]
     quake_start, quake_end = (pd.Timestamp(d) for d in earthquake_period)
@@ -249,7 +249,7 @@ def add_static(panel: pd.DataFrame, stores: pd.DataFrame) -> pd.DataFrame:
 
 
 def enforce_schema(panel: pd.DataFrame) -> pd.DataFrame:
-    """Order columns and cast dtypes as declared in src/data/schema.py."""
+    """Order columns and cast dtypes as declared in src/domain/schema.py."""
     missing = set(PANEL_COLUMNS) - set(panel.columns)
     extra = set(panel.columns) - set(PANEL_COLUMNS)
     if missing or extra:

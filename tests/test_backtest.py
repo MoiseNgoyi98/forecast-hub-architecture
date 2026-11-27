@@ -9,8 +9,8 @@ import pandas as pd
 import pytest
 
 from src.analysis.style import GROUP_LINESTYLES, model_color, run_style
-from src.data.schema import CLOSED_FLAG, columns_with
-from src.data.split import evaluation_origins, get_periods
+from src.domain.periods import evaluation_origins, get_periods
+from src.domain.schema import CLOSED_FLAG, columns_with
 from src.eval.backtest import (
     METRIC_ORDER,
     PREDICTION_ORDER,

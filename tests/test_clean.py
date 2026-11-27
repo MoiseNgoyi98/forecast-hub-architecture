@@ -1,4 +1,4 @@
-"""Tests for src/data/clean.py and src/data/schema.py on synthetic raw frames."""
+"""Tests for src/data/cleaning.py and src/domain/schema.py on synthetic raw frames."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data import clean
-from src.data.schema import AVAILABILITIES, PANEL_COLUMNS, columns_with
+from src.domain import cleaning
+from src.domain.schema import AVAILABILITIES, PANEL_COLUMNS, columns_with
 
 START, END = "2013-12-20", "2014-04-10"
 STORES, FAMILIES = [1, 2], ["A", "B"]
@@ -30,7 +30,9 @@ def make_train() -> pd.DataFrame:
     """Stores 1-3, families A-B, daily from START to END without December 25."""
     dates = pd.date_range(START, END)
     dates = dates[dates != "2013-12-25"]
-    index = pd.MultiIndex.from_product([dates, [1, 2, 3], FAMILIES], names=clean.KEYS)
+    index = pd.MultiIndex.from_product(
+        [dates, [1, 2, 3], FAMILIES], names=cleaning.KEYS
+    )
     train = index.to_frame(index=False).assign(sales=5.5, onpromotion=1)
     train["family"] = train["family"].astype("category")
     train["store_nbr"] = train["store_nbr"].astype("int16")
@@ -102,7 +104,7 @@ def make_raw() -> dict[str, pd.DataFrame]:
 
 @pytest.fixture(scope="module")
 def panel() -> pd.DataFrame:
-    return clean.build_panel(
+    return cleaning.build_panel(
         make_raw(), STORES, FAMILIES, PANEL_CONFIG, closure_min_days=15
     )
 
@@ -134,7 +136,7 @@ def test_december_25_inserted_closed_and_january_1_closed(panel: pd.DataFrame) -
 def test_grid_size_and_unique_keys(panel: pd.DataFrame) -> None:
     n_days = len(pd.date_range(START, END))
     assert len(panel) == len(STORES) * len(FAMILIES) * n_days
-    assert not panel.duplicated(clean.KEYS).any()
+    assert not panel.duplicated(cleaning.KEYS).any()
     assert set(panel["store_nbr"]) == set(STORES)
 
 
@@ -142,15 +144,15 @@ def test_grid_fails_on_unexpected_missing_row() -> None:
     train = make_train()
     train = train.loc[~((train["date"] == "2014-02-03") & (train["store_nbr"] == 1))]
     with pytest.raises(ValueError, match="outside closed days"):
-        clean.build_grid(train, STORES, FAMILIES, START, END, CLOSED_DAYS)
+        cleaning.build_grid(train, STORES, FAMILIES, START, END, CLOSED_DAYS)
 
 
 def test_holiday_join_keeps_row_count_with_duplicate_dates() -> None:
-    grid = clean.build_grid(make_train(), STORES, FAMILIES, START, END, CLOSED_DAYS)
-    grid = clean.add_static(grid, make_stores())
-    aggregated = clean.aggregate_holidays(make_holidays(), **_holiday_types())
+    grid = cleaning.build_grid(make_train(), STORES, FAMILIES, START, END, CLOSED_DAYS)
+    grid = cleaning.add_static(grid, make_stores())
+    aggregated = cleaning.aggregate_holidays(make_holidays(), **_holiday_types())
 
-    joined = clean.add_holidays(grid, aggregated)
+    joined = cleaning.add_holidays(grid, aggregated)
 
     assert len(joined) == len(grid)
     feb_1 = joined.loc[
@@ -212,7 +214,7 @@ def test_oil_is_causal_after_perturbation() -> None:
     """Changing every oil price after date d leaves all daily values <= d unchanged."""
     cutoff = pd.Timestamp("2014-02-15")  # a Saturday: its value comes from Friday
     oil = make_oil()
-    before = clean.daily_oil(oil, START, END)
+    before = cleaning.daily_oil(oil, START, END)
 
     perturbed = oil.copy()
     after = perturbed["date"] > cutoff
@@ -220,7 +222,7 @@ def test_oil_is_causal_after_perturbation() -> None:
     perturbed.loc[after, "dcoilwtico"] = random_prices.astype("float32")
     perturbed.loc[perturbed["date"] == "2014-02-17", "dcoilwtico"] = np.nan
 
-    after_perturbation = clean.daily_oil(perturbed, START, END)
+    after_perturbation = cleaning.daily_oil(perturbed, START, END)
 
     pd.testing.assert_series_equal(before.loc[:cutoff], after_perturbation.loc[:cutoff])
     assert not before.loc[cutoff:].equals(after_perturbation.loc[cutoff:])
@@ -230,7 +232,7 @@ def test_oil_fails_loudly_on_leading_nan() -> None:
     oil = make_oil()
     oil.loc[oil["date"] <= START, "dcoilwtico"] = np.nan
     with pytest.raises(ValueError, match="still missing"):
-        clean.daily_oil(oil, START, END)
+        cleaning.daily_oil(oil, START, END)
 
 
 def test_transactions_missing_kept_as_nan(panel: pd.DataFrame) -> None:
@@ -248,7 +250,7 @@ def test_store_closed_dates_flags_pre_opening_and_closure() -> None:
         0.0
     )
 
-    closed = clean.store_closed_dates(train, [3], min_length=15)
+    closed = cleaning.store_closed_dates(train, [3], min_length=15)
 
     closed_days = set(closed["date"])
     assert pd.Timestamp("2014-01-04") in closed_days  # pre-opening

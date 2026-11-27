@@ -1,4 +1,4 @@
-"""Tests for src/data/panel.py on a synthetic parquet file."""
+"""Tests for src/infrastructure/panel_store.py on a synthetic parquet file."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from src.data.panel import load_panel
+from src.infrastructure.panel_store import load_panel
 
 CONFIG: dict[str, Any] = {
     "paths": {"processed": "unused"},
@@ -41,7 +41,7 @@ def parquet_path(tmp_path: Path) -> Path:
 def test_locked_panel_stops_at_val_end(
     parquet_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    with caplog.at_level(logging.INFO, logger="src.data.panel"):
+    with caplog.at_level(logging.INFO, logger="src.infrastructure.panel_store"):
         panel = load_panel(CONFIG, parquet_path)
     assert panel["date"].max() == pd.Timestamp("2020-02-29")
     assert panel["date"].min() == pd.Timestamp("2020-01-01")

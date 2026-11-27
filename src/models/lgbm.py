@@ -17,9 +17,9 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
-from src.data.split import evaluation_origins, training_origins
-from src.data.windows import SeriesArrays
 from src.domain.configuration import config_hash
+from src.domain.periods import evaluation_origins, training_origins
+from src.domain.windows import SeriesArrays
 from src.eval.metrics import wape
 from src.features.build import (
     TARGET_FEATURE,

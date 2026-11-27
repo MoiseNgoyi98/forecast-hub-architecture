@@ -5,7 +5,7 @@ fitted on the rows dated up to ``fit_end`` only (principle P3): the train end
 for model selection, the validation end for the final refit.
 
 Derived columns get an availability in :data:`DERIVED_SPECS`, raw columns keep
-the one of src/data/schema.py. Whether a feature may enter the future window
+the one of src/domain/schema.py. Whether a feature may enter the future window
 follows from that availability only (:func:`can_enter_future`), never from a
 list in the model code.
 """
@@ -20,9 +20,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.data.schema import CLOSED_FLAG, PANEL_COLUMNS
-from src.data.split import get_periods
-from src.data.windows import SeriesArrays, build_series_arrays
+from src.domain.periods import get_periods
+from src.domain.schema import CLOSED_FLAG, PANEL_COLUMNS
+from src.domain.windows import SeriesArrays, build_series_arrays
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import PROJECT_ROOT
 

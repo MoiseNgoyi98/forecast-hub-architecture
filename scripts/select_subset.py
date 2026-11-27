@@ -22,7 +22,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.data import subset
+from src.domain import subset
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.infrastructure.raw_data import load_raw

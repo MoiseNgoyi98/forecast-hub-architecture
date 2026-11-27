@@ -7,7 +7,7 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset
 
-from src.data.windows import SeriesArrays
+from src.domain.windows import SeriesArrays
 
 EPOCH = pd.Timestamp("1970-01-01")
 

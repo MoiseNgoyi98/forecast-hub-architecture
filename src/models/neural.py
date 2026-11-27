@@ -20,9 +20,9 @@ import yaml
 from torch import nn
 
 from src.data.dataset import WindowDataset
-from src.data.split import evaluation_origins, training_origins
-from src.data.windows import SeriesArrays
 from src.domain.configuration import config_hash
+from src.domain.periods import evaluation_origins, training_origins
+from src.domain.windows import SeriesArrays
 from src.features.build import (
     FeaturePipeline,
     arrays_for_group,

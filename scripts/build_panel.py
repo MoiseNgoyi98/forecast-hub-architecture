@@ -24,10 +24,10 @@ import pandas as pd
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.data.clean import build_panel
-from src.data.panel import panel_path
-from src.data.schema import PANEL_COLUMNS
+from src.domain.cleaning import build_panel
+from src.domain.schema import PANEL_COLUMNS
 from src.infrastructure.config import load_config
+from src.infrastructure.panel_store import panel_path
 from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.infrastructure.raw_data import load_raw
 

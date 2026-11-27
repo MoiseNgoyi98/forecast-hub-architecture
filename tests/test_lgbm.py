@@ -16,8 +16,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data.schema import columns_with
-from src.data.split import evaluation_origins
+from src.domain.periods import evaluation_origins
+from src.domain.schema import columns_with
 from src.features.build import arrays_for_group
 from src.infrastructure.paths import PROJECT_ROOT
 from src.models.lgbm import all_pairs, window_features

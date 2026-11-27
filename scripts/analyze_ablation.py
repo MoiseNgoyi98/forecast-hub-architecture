@@ -44,9 +44,9 @@ from src.analysis.ablation import (
 )
 from src.analysis.selection import aggregate_over_seeds, selection_score
 from src.analysis.style import model_color, run_style, style_axes
-from src.data.panel import load_panel
 from src.features.build import load_feature_config
 from src.infrastructure.config import load_config
+from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.train.launch import read_metrics, registered_seconds
 

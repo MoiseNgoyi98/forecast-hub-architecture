@@ -12,7 +12,7 @@ from typing import Any
 
 import pandas as pd
 
-from src.data import audit
+from src.domain import audit
 
 
 def _up_to(train: pd.DataFrame, train_end: str) -> pd.DataFrame:

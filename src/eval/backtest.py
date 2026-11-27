@@ -16,9 +16,9 @@ from typing import Any
 
 import pandas as pd
 
-from src.data.schema import CLOSED_FLAG, PANEL_COLUMNS, columns_with
-from src.data.split import evaluation_origins, get_periods, slice_period
 from src.domain.configuration import config_hash
+from src.domain.periods import evaluation_origins, get_periods, slice_period
+from src.domain.schema import CLOSED_FLAG, PANEL_COLUMNS, columns_with
 from src.eval.metrics import (
     mase_scale,
     mean_series_mase,
@@ -243,7 +243,7 @@ def run_backtest(
 
     Args:
         model: The forecaster to evaluate.
-        panel: The panel from :func:`src.data.panel.load_panel`.
+        panel: The panel from :func:`src.infrastructure.panel_store.load_panel`.
         period: ``"val"`` or ``"test"``; test raises while ``allow_test`` is false.
         config: The base configuration.
         baseline: Model name whose WAPE gives ``gain_vs_naive``. Its metrics

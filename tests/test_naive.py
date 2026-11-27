@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data.split import evaluation_origins
+from src.domain.periods import evaluation_origins
 from src.eval.backtest import cut_inputs
 from src.eval.metrics import wape
 from src.models.naive import SeasonalMean, SeasonalNaive

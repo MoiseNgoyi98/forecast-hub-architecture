@@ -15,9 +15,9 @@ from statistics import median
 import pandas as pd
 import pytest
 
-from src.data.schema import columns_with
-from src.data.split import get_periods
 from src.domain.configuration import apply_overrides
+from src.domain.periods import get_periods
+from src.domain.schema import columns_with
 from src.features.build import FeaturePipeline
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT

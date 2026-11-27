@@ -1,7 +1,7 @@
 """Inputs and targets of one series at one forecast origin.
 
 Which column may enter which block is read from the availability in
-src/data/schema.py, never decided here (principle P2):
+src/domain/schema.py, never decided here (principle P2):
 
 - ``past`` (origin-lookback+1 ... origin): target, past_only and known_future;
 - ``future`` (origin+1 ... origin+horizon): known_future only;
@@ -23,7 +23,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from src.data.schema import CLOSED_FLAG, PANEL_COLUMNS, ColumnSpec, columns_with
+from src.domain.schema import CLOSED_FLAG, PANEL_COLUMNS, ColumnSpec, columns_with
 
 
 @dataclass(frozen=True)

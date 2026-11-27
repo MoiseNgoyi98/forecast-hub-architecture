@@ -1,4 +1,4 @@
-"""Tests for the array windows (src/data/windows.py) and src/data/dataset.py."""
+"""Tests for the array windows (src/domain/windows.py) and src/data/dataset.py."""
 
 from __future__ import annotations
 
@@ -8,13 +8,13 @@ import torch
 from torch.utils.data import DataLoader
 
 from src.data.dataset import WindowDataset, days_to_origin, origin_to_days
-from src.data.schema import columns_with
-from src.data.split import (
+from src.domain.periods import (
     check_training_targets,
     evaluation_origins,
     get_periods,
     training_origins,
 )
+from src.domain.schema import columns_with
 from src.features.build import FeaturePipeline, arrays_for_group, max_lag_days
 from tests.feature_fixtures import (
     CLOSED_DAYS,

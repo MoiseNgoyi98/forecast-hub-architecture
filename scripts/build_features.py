@@ -19,8 +19,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.data.dataset import WindowDataset
-from src.data.panel import load_panel
-from src.data.split import evaluation_origins, get_periods, training_origins
+from src.domain.periods import evaluation_origins, get_periods, training_origins
 from src.features.build import (
     FeaturePipeline,
     arrays_for_group,
@@ -28,6 +27,7 @@ from src.features.build import (
     max_lag_days,
 )
 from src.infrastructure.config import load_config
+from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH
 
 MEGABYTE = 1024**2

@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.data.schema import PANEL_COLUMNS
+from src.domain.schema import PANEL_COLUMNS
 
 SYNTHETIC_CONFIG: dict[str, Any] = {
     "paths": {"results": "results", "models": "models"},
