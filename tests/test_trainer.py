@@ -18,8 +18,12 @@ from src.domain.periods import evaluation_origins, get_periods, training_origins
 from src.infrastructure.torch.dataset import WindowDataset
 from src.infrastructure.torch.dims import ModelDims
 from src.infrastructure.torch.neural import MODEL_BUILDERS, NeuralForecaster
+from src.infrastructure.torch.observers import CheckpointWriter
 from src.infrastructure.torch.seed import set_seed
 from src.infrastructure.torch.trainer import (
+    EpochReport,
+    TrainingObserver,
+    TrainingResult,
     TrainingSettings,
     model_inputs,
     predict_scaled,
@@ -171,12 +175,56 @@ def test_checkpoint_reload_gives_identical_predictions(
 ) -> None:
     model = make_model(train_set)
     path = tmp_path / "best.pt"
-    train_model(model, train_set, settings(max_epochs=1), SEED, checkpoint_path=path)
+    train_model(
+        model,
+        train_set,
+        settings(max_epochs=1),
+        SEED,
+        observers=[CheckpointWriter(path)],
+    )
     reloaded = make_model(train_set)
     reloaded.load_state_dict(torch.load(path))
     first = predict_scaled(model, train_set, 256, "cpu")
     second = predict_scaled(reloaded, train_set, 256, "cpu")
     np.testing.assert_array_equal(first, second)
+
+
+class EventRecorder(TrainingObserver):
+    """Records the order of the loop's events."""
+
+    def __init__(self) -> None:
+        self.events: list[str] = []
+
+    def on_train_begin(self, n_parameters: int, device: str) -> None:
+        self.events.append(f"begin {device}")
+
+    def on_epoch_end(self, report: EpochReport, model: torch.nn.Module) -> None:
+        self.events.append(f"epoch {report.epoch}")
+
+    def on_train_end(self, model: torch.nn.Module, result: TrainingResult) -> None:
+        self.events.append(f"end best {result.best_epoch}")
+
+
+def test_observers_see_every_event_in_order(train_set: WindowDataset) -> None:
+    scores = iter([0.5, 0.4, 0.45, 0.46, 0.47, 0.48])
+    recorder = EventRecorder()
+    train_model(
+        make_model(train_set),
+        train_set,
+        settings(max_epochs=6),
+        SEED,
+        evaluate=lambda model: next(scores),
+        observers=[recorder],
+    )
+    assert recorder.events == [
+        "begin cpu",
+        "epoch 1",
+        "epoch 2",
+        "epoch 3",
+        "epoch 4",
+        "epoch 5",
+        "end best 2",
+    ]
 
 
 def test_same_seed_gives_same_training_loss(train_set: WindowDataset) -> None:

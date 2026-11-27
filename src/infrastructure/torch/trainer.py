@@ -2,6 +2,10 @@
 
 The network only ever receives the input tensors (:data:`INPUT_KEYS`); targets
 and masks stay in the loop, so a model cannot read the values it predicts.
+
+The loop tells observers what happens (:class:`TrainingObserver`): early
+stopping decides when to stop and which weights are kept; checkpoints, logs
+and figures are observers too (src/infrastructure/torch/observers.py).
 """
 
 from __future__ import annotations
@@ -10,15 +14,10 @@ import copy
 import logging
 import math
 import time
-from collections.abc import Callable
-from dataclasses import dataclass
-from pathlib import Path
+from collections.abc import Callable, Sequence
+from dataclasses import astuple, dataclass
 from typing import Any
 
-import matplotlib
-
-matplotlib.use("Agg")  # headless: figures are only saved
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import torch
@@ -27,7 +26,6 @@ from torch.utils.data import DataLoader
 
 from src.domain.features import TargetScaler
 from src.domain.metrics import wape
-from src.infrastructure.plotting.style import model_color, style_axes
 from src.infrastructure.torch.dataset import WindowDataset
 from src.infrastructure.torch.device import get_device
 from src.infrastructure.torch.seed import set_seed
@@ -156,28 +154,97 @@ def make_wape_evaluator(
     return evaluate
 
 
+@dataclass(frozen=True)
+class EpochReport:
+    """What one epoch produced; ``val_wape`` is NaN without validation."""
+
+    epoch: int
+    train_loss: float
+    val_wape: float
+    lr: float
+    seconds: float
+
+
+class TrainingObserver:
+    """Reacts to the events of the training loop; every hook does nothing by default."""
+
+    def on_train_begin(self, n_parameters: int, device: str) -> None:
+        """Before the first epoch."""
+
+    def on_epoch_end(self, report: EpochReport, model: nn.Module) -> None:
+        """After each epoch, once the learning-rate schedule has been updated."""
+
+    def on_train_end(self, model: nn.Module, result: TrainingResult) -> None:
+        """After the kept weights have been restored."""
+
+
+class EarlyStopping(TrainingObserver):
+    """Keeps the weights of the best epoch and stops after ``patience`` epochs without one.
+
+    An epoch is better when its validation WAPE is below the best one minus
+    ``min_delta``. Without validation (``monitored=False``, the final refit)
+    every epoch counts as the best: training runs all epochs and keeps the
+    last weights.
+    """
+
+    def __init__(self, min_delta: float, patience: int, monitored: bool) -> None:
+        self.min_delta = min_delta
+        self.patience = patience
+        self.monitored = monitored
+        self.best_value = math.inf
+        self.best_epoch = 0
+        self._best_state: dict[str, torch.Tensor] | None = None
+        self._stop = False
+
+    @classmethod
+    def from_settings(
+        cls, settings: TrainingSettings, monitored: bool
+    ) -> EarlyStopping:
+        return cls(settings.min_delta, settings.patience, monitored)
+
+    def on_epoch_end(self, report: EpochReport, model: nn.Module) -> None:
+        if not self.monitored or report.val_wape < self.best_value - self.min_delta:
+            self.best_value, self.best_epoch = report.val_wape, report.epoch
+            self._best_state = copy.deepcopy(model.state_dict())
+        elif report.epoch - self.best_epoch >= self.patience:
+            logger.info(
+                "Early stop at epoch %d (best epoch %d).", report.epoch, self.best_epoch
+            )
+            self._stop = True
+
+    def should_stop(self) -> bool:
+        return self._stop
+
+    def restore_best(self, model: nn.Module) -> None:
+        model.load_state_dict(self._best_state)
+
+
 def train_model(
     model: nn.Module,
     train_set: WindowDataset,
     settings: TrainingSettings,
     seed: int,
     evaluate: Callable[[nn.Module], float] | None = None,
-    checkpoint_path: Path | None = None,
-    log_path: Path | None = None,
-    figure_path: Path | None = None,
-    figure_dpi: int = 150,
-    label: str = "gru",
+    observers: Sequence[TrainingObserver] = (),
+    stopping: EarlyStopping | None = None,
 ) -> TrainingResult:
-    """Train with early stopping on ``evaluate`` (lower is better) and restore the best weights.
+    """Train epoch by epoch and restore the weights that ``stopping`` kept.
 
-    Without ``evaluate`` (final refit), the model trains for ``max_epochs``
-    and the last weights are kept.
+    ``evaluate`` (lower is better) gives the validation score of each epoch;
+    without it (final refit) the model trains for ``max_epochs`` and the last
+    weights are kept. ``stopping`` defaults to :class:`EarlyStopping` with the
+    patience and ``min_delta`` of ``settings``. The observers are told every
+    event in their order, before ``stopping``.
     """
+    stopping = stopping or EarlyStopping.from_settings(
+        settings, monitored=evaluate is not None
+    )
     set_seed(seed)
     device = settings.device
     model.to(device)
     n_parameters = count_parameters(model)
-    logger.info("%s: %s parameters on %s.", label, f"{n_parameters:,}", device)
+    for observer in observers:
+        observer.on_train_begin(n_parameters, device)
 
     loader = DataLoader(
         train_set,
@@ -200,7 +267,6 @@ def train_model(
             patience=settings.scheduler_patience,
         )
 
-    best_val, best_epoch, best_state = math.inf, 0, None
     history = []
     start = time.perf_counter()
     for epoch in range(1, settings.max_epochs + 1):
@@ -217,61 +283,24 @@ def train_model(
         lr = optimizer.param_groups[0]["lr"]
         if scheduler is not None:
             scheduler.step(val_wape)
-        seconds = time.perf_counter() - epoch_start
-        history.append([epoch, train_loss, val_wape, lr, seconds])
-        logger.info(
-            "epoch %d: train_loss %.4f, val_wape %.4f, lr %.2e, %.1f s",
-            epoch, train_loss, val_wape, lr, seconds,
-        )  # fmt: skip
-
-        if evaluate is None or val_wape < best_val - settings.min_delta:
-            best_val, best_epoch = val_wape, epoch
-            best_state = copy.deepcopy(model.state_dict())
-        elif epoch - best_epoch >= settings.patience:
-            logger.info("Early stop at epoch %d (best epoch %d).", epoch, best_epoch)
+        report = EpochReport(
+            epoch, train_loss, val_wape, lr, time.perf_counter() - epoch_start
+        )
+        history.append(astuple(report))
+        for observer in (*observers, stopping):
+            observer.on_epoch_end(report, model)
+        if stopping.should_stop():
             break
 
-    model.load_state_dict(best_state)
-    history = pd.DataFrame(history, columns=LOG_COLUMNS)
+    stopping.restore_best(model)
     result = TrainingResult(
-        best_epoch=best_epoch,
-        best_val_wape=best_val,
-        history=history,
+        best_epoch=stopping.best_epoch,
+        best_val_wape=stopping.best_value,
+        history=pd.DataFrame(history, columns=LOG_COLUMNS),
         n_parameters=n_parameters,
         device=device,
         seconds=time.perf_counter() - start,
     )
-    logger.info(
-        "Best epoch %d, val_wape %.4f, %.1f s in total.",
-        best_epoch,
-        best_val,
-        result.seconds,
-    )
-    if checkpoint_path is not None:
-        checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
-        torch.save(model.state_dict(), checkpoint_path)
-    if log_path is not None:
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        history.to_csv(log_path, index=False)
-    if figure_path is not None:
-        plot_training_curves(history, best_epoch, figure_path, figure_dpi, label)
+    for observer in observers:
+        observer.on_train_end(model, result)
     return result
-
-
-def plot_training_curves(
-    history: pd.DataFrame, best_epoch: int, path: Path, dpi: int, label: str
-) -> None:
-    """Training loss (scaled L1) and validation WAPE per epoch, best epoch marked."""
-    fig, (loss_ax, wape_ax) = plt.subplots(1, 2, figsize=(10, 4))
-    color = model_color(label)
-    loss_ax.plot(history["epoch"], history["train_loss"], color=color, label="train")
-    style_axes(loss_ax, "Training loss", "Epoch", "Masked L1 on the scaled target")
-    wape_ax.plot(history["epoch"], history["val_wape"], color=color, label="validation")
-    wape_ax.axvline(
-        best_epoch, color="black", linestyle="--", linewidth=1, label="best epoch"
-    )
-    style_axes(wape_ax, "Validation WAPE", "Epoch", "WAPE (original scale)")
-    fig.tight_layout()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=dpi)
-    plt.close(fig)

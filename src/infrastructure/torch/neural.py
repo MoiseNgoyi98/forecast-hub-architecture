@@ -32,6 +32,12 @@ from src.infrastructure.paths import PROJECT_ROOT
 from src.infrastructure.torch.dataset import WindowDataset
 from src.infrastructure.torch.dims import ModelDims
 from src.infrastructure.torch.gru import build_gru
+from src.infrastructure.torch.observers import (
+    CheckpointWriter,
+    CurveFigure,
+    HistoryLog,
+    ProgressLog,
+)
 from src.infrastructure.torch.run_files import RunFiles, save_settings
 from src.infrastructure.torch.seed import set_seed
 from src.infrastructure.torch.trainer import (
@@ -135,17 +141,23 @@ class NeuralForecaster(Forecaster):
         models_dir = self.models_dir or PROJECT_ROOT / config["paths"]["models"]
         results_dir = self.results_dir or PROJECT_ROOT / config["paths"]["results"]
         files = RunFiles(models_dir / self.name)
+        observers = [
+            ProgressLog(model_name),
+            CheckpointWriter(files.checkpoint),
+            HistoryLog(results_dir / "metrics" / f"{self.name}_training_log.csv"),
+            CurveFigure(
+                results_dir / "figures" / f"loss_{self.name}.png",
+                config["figures"]["dpi"],
+                model_name,
+            ),
+        ]
         self.training = train_model(
             self.network,
             train_set,
             self.settings,
             seed=config["seed"],
             evaluate=evaluate,
-            checkpoint_path=files.checkpoint,
-            log_path=results_dir / "metrics" / f"{self.name}_training_log.csv",
-            figure_path=results_dir / "figures" / f"loss_{self.name}.png",
-            figure_dpi=config["figures"]["dpi"],
-            label=model_name,
+            observers=observers,
         )
         self._save_run(files, config)
         self._write_summary(
