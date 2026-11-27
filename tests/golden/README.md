@@ -121,3 +121,16 @@ rate, so both branches of the loop are covered. Two runs in separate
 processes gave identical weights, histories and forecasts; the tests in
 `tests/test_golden_training.py` compare everything exactly and take about
 3 seconds, without `data/` or `models/`.
+
+### Panel rebuilt from the real raw files
+
+`tests/test_golden_training.py::test_real_panel_rebuilds_the_stored_panel`
+rebuilds the panel from `data/raw/` (train, stores, oil, holidays_events and
+transactions; never `test.csv` or `sample_submission.csv`) with the stores and
+families of `configs/subset.yaml` and the panel settings of
+`configs/base.yaml`, exactly as `scripts/build_panel.py` does, and compares it
+with `data/processed/panel.parquet` (84,350 rows) exactly. Building the panel
+reads every date by design; the stored panel is read through `load_panel`
+with the test lock opened in memory only, and nothing is scored. The test
+takes about half a second and is skipped when `data/raw/` or the stored panel
+is missing (`data/` is not under version control).

@@ -4,9 +4,10 @@ The golden master of tests/golden_master.py restores trained networks and
 never trains one. This one trains tiny networks on the CPU through
 ``NeuralForecaster.fit``, so any change of the training path (loop, early
 stopping, scheduler, checkpoint and log files, fit skeleton) that moves a
-weight, an epoch or a forecast is caught. It also records the panel built by
-``build_panel`` from the synthetic raw frames of tests/test_clean.py, since the
-real raw files are not part of the project.
+weight, an epoch or a forecast is caught. It also checks panel building:
+``build_panel`` on the synthetic raw frames of tests/test_clean.py against a
+fixture, and on the real raw files of data/raw/ against the stored panel
+(data/ is not under version control, so that check needs a local copy).
 
 Rebuild only when a change of training is intended:
 
@@ -28,6 +29,10 @@ import torch
 from src.domain import cleaning
 from src.domain.evaluation import fit_columns
 from src.domain.periods import evaluation_origins, get_periods
+from src.infrastructure.config import load_config
+from src.infrastructure.panel_store import load_panel, panel_path
+from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
+from src.infrastructure.raw_data import load_raw, raw_dir_from_config
 from src.infrastructure.torch.neural import NeuralForecaster
 from tests.feature_fixtures import FEATURE_CONFIG, make_feature_panel
 from tests.golden_master import forecast_at_origins
@@ -40,6 +45,8 @@ FORECASTS_FILE = GOLDEN_DIR / "training_forecasts.parquet"
 SUMMARY_FILE = GOLDEN_DIR / "training_summary.json"
 PANEL_FILE = GOLDEN_DIR / "panel_build.parquet"
 CLOSURE_MIN_DAYS = 15
+SUBSET_CONFIG_PATH = PROJECT_ROOT / "configs" / "subset.yaml"
+RAW_FILES = ("train", "stores", "oil", "holidays_events", "transactions")
 
 GROUP = "B"
 # Wall-clock seconds are left out: they are the only non-deterministic column.
@@ -152,6 +159,35 @@ def build_synthetic_panel() -> pd.DataFrame:
     return cleaning.build_panel(
         make_raw(), STORES, FAMILIES, PANEL_CONFIG, closure_min_days=CLOSURE_MIN_DAYS
     )
+
+
+def real_panel_inputs_exist() -> bool:
+    """True when the raw Kaggle files and the stored panel are both available."""
+    raw_dir = raw_dir_from_config()
+    raw_files = all((raw_dir / f"{name}.csv").exists() for name in RAW_FILES)
+    return raw_files and panel_path(load_config(BASE_CONFIG_PATH)).exists()
+
+
+def build_real_panel() -> pd.DataFrame:
+    """The panel rebuilt from data/raw/ with the settings scripts/build_panel.py uses."""
+    config = load_config(BASE_CONFIG_PATH)
+    subset = load_config(SUBSET_CONFIG_PATH)
+    return cleaning.build_panel(
+        {name: load_raw(name) for name in RAW_FILES},
+        subset["stores"],
+        subset["families"],
+        config["panel"],
+        config["audit"]["closure_min_days"],
+    )
+
+
+def stored_panel() -> pd.DataFrame:
+    """data/processed/panel.parquet with every date.
+
+    Building the panel reads every date by design, so the comparison opens the
+    test lock in memory, through the single reader of the panel file.
+    """
+    return load_panel({**load_config(BASE_CONFIG_PATH), "allow_test": True})
 
 
 def write_fixtures(overwrite: bool) -> None:

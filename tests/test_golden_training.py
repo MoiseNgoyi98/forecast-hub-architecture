@@ -3,7 +3,9 @@
 Fixtures in tests/golden/ (``training_*``, ``panel_build.parquet``), built by
 ``python -m tests.golden_training write``; see tests/golden/README.md. Seeded
 training on the CPU is bit-reproducible, so every value is compared exactly.
-The data are synthetic: these tests need neither data/ nor models/.
+The training data are synthetic and need neither data/ nor models/; the
+panel rebuilt from the real raw files needs data/raw/ and data/processed/ and is
+skipped without them.
 """
 
 from __future__ import annotations
@@ -20,7 +22,10 @@ from tests.golden_training import (
     PANEL_FILE,
     SCENARIOS,
     SUMMARY_FILE,
+    build_real_panel,
     build_synthetic_panel,
+    real_panel_inputs_exist,
+    stored_panel,
     train_scenario,
 )
 
@@ -64,3 +69,12 @@ def test_panel_build_matches_the_golden_master() -> None:
     assert_frame_equal(
         build_synthetic_panel(), pd.read_parquet(PANEL_FILE), check_exact=True
     )
+
+
+@pytest.mark.skipif(
+    not real_panel_inputs_exist(),
+    reason="data/raw/ (Kaggle files) or data/processed/panel.parquet is missing",
+)
+def test_real_panel_rebuilds_the_stored_panel() -> None:
+    """The current code turns data/raw/ into exactly data/processed/panel.parquet."""
+    assert_frame_equal(build_real_panel(), stored_panel(), check_exact=True)
