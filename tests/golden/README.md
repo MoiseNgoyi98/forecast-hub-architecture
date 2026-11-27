@@ -1,0 +1,87 @@
+# Golden master fixtures
+
+Forecasts of the current code, recorded once, at ten fixed validation origins.
+`tests/test_golden_master.py` recomputes them and requires identical values,
+so any change of features, scaling, model code or harness that moves a
+forecast is caught. Design and rationale: `docs/architecture/adr/0001-golden-master.md`.
+
+## Content
+
+One Parquet file per model, `forecasts_{run}.parquet`, 14,000 rows each
+(10 origins x 50 series x h = 1 ... 28), 1.3 MB in total.
+
+| File | Model | Source of the model |
+|------|-------|---------------------|
+| `forecasts_naive_lag7.parquet` | seasonal naive, 7 days | no fitting |
+| `forecasts_naive_lag364.parquet` | seasonal naive, 364 days | no fitting |
+| `forecasts_naive_mean4w.parquet` | mean of the last 4 same weekdays | no fitting |
+| `forecasts_gru_B.parquet` | GRU, feature group B, seed 42 | `models/gru_B/` (fitted on train) |
+| `forecasts_transformer_B.parquet` | Transformer, group B, seed 42 | `models/transformer_B/` (fitted on train) |
+| `forecasts_gru_B_refit_seed42.parquet` | GRU, group B, final refit, seed 42 | `models/gru_B_refit_seed42/` (fitted on train + val) |
+| `forecasts_lgbm_B_seed42.parquet` | LightGBM, group B, seed 42, frozen settings of `configs/final/lgbm.yaml` | refitted on train (see below) |
+
+Columns are those of the harness predictions (`attach_actuals` in
+`src/eval/backtest.py`): `origin_date, store_nbr, family, h, target_date,
+y_true, y_pred, model, mask`; `mask` = 0 on closed days (13,950 scored rows of
+14,000 per file).
+
+## Origins
+
+The ten origins are evenly spread over the 248 daily validation origins
+(`np.linspace(0, 247, 10)` rounded, `golden_origins` in `tests/golden_master.py`):
+
+2016-03-31, 2016-04-27, 2016-05-25, 2016-06-21, 2016-07-19, 2016-08-15,
+2016-09-12, 2016-10-09, 2016-11-06, 2016-12-03.
+
+The first one forecasts the first validation day, the last one ends on the
+last validation day (2016-12-31). The panel is read through `load_panel` with
+`allow_test: false`, so no test-period row is loaded.
+
+## How they were produced
+
+```bash
+python -m tests.golden_master write
+```
+
+on 2026-11-27, from commit `c0506b6` plus the golden-master test code, with
+Python 3.11.17, torch 2.15.0, lightgbm 4.7.0, numpy 2.4.6, pandas 3.1.1
+(Apple M5, macOS 26.5.1).
+
+- Every forecast goes through the harness functions `cut_inputs`, `predict`,
+  `check_forecast`, `attach_actuals` and `validate_predictions`, exactly as
+  in `run_backtest`, without writing result files.
+- Saved networks are restored from `config.yaml`, the fitted scalers and
+  `best.pt` (`tests/golden_neural.py`) and run on the CPU. They were trained
+  on the MPS GPU; on the CPU, repeated runs are bit-identical.
+- The final refit `gru_B_refit_seed42` was fitted on train + val, so its
+  forecasts at validation origins are in-sample. They are a regression
+  reference for the restore-and-predict path, not a score.
+- No LightGBM model is saved. LightGBM is fitted again in a separate process
+  (no PyTorch): frozen settings, seed 42, trained on the train period, with
+  the validation origins choosing the early-stopping round as in the stored
+  validation run `lgbm_B_seed42`. Two fits gave bit-identical forecasts
+  (1,526 rounds, best round 1,426, 89,838 leaves, 1,008,000 training rows);
+  the fixture is the first fit.
+
+## Checks in `tests/test_golden_master.py`
+
+| Check | Comparison |
+|-------|------------|
+| Golden forecasts of the baselines and the saved networks | exact |
+| Configuration hash of each saved network = the hash in `results/runs/runs.csv` | exact |
+| Validation MAE, RMSE, WAPE, MASE, scored rows (h = 7, 14, 28 and h = 1 ... 28) of the baselines vs `results/metrics/` | exact |
+| Same scores of `gru_B` and `transformer_B` vs `results/metrics/` | relative 1e-6 (stored scores come from MPS; observed gap 4.9e-8) |
+| LightGBM refit: golden forecasts and validation scores vs `results/metrics/` (marked `slow`, about 90 s) | exact |
+
+The tests need `data/processed/panel.parquet` and `models/`, which are not
+under version control; without them they are skipped.
+
+## Rebuilding
+
+Rebuild only when a change of forecasts is intended and recorded in an ADR:
+
+```bash
+python -m tests.golden_master write --overwrite
+```
+
+Without `--overwrite` existing fixtures are never replaced.
