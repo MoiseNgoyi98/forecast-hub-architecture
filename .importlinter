@@ -6,14 +6,16 @@ root_package = src
 include_external_packages = True
 
 [importlinter:contract:layers]
-name = Layers: interfaces > application > infrastructure > domain
+name = Hexagonal layers: interfaces > application | infrastructure > domain
 type = layers
 containers =
     src
+# application and infrastructure are independent: neither imports the other.
+# Use cases reach storage and models through the ports of src/domain/ports.py;
+# only interfaces (the composition root) knows the adapters.
 layers =
     interfaces
-    application
-    infrastructure
+    application | infrastructure
     domain
 # Every package of src/ must be one of the layers.
 exhaustive = true
@@ -39,23 +41,30 @@ forbidden_modules =
     subprocess
 
 [importlinter:contract:frameworks-in-adapters]
-name = Application and interfaces: no direct import of an ML or plotting framework
+name = Application: no ML or plotting framework, directly or indirectly
 type = forbidden
 source_modules =
     src.application
-    src.interfaces
 forbidden_modules =
     torch
     lightgbm
     matplotlib
-# Use cases reach the adapters through infrastructure (the model factory, which
-# imports each framework lazily); they must never import a framework themselves.
-# That only one framework is loaded per process is checked at run time by
-# tests/test_lgbm.py and tests/test_refit.py.
-allow_indirect_imports = true
 
 [importlinter:contract:acyclic]
 name = No dependency cycle between sibling packages, at any depth
 type = acyclic_siblings
 ancestors =
     src
+
+[importlinter:contract:frameworks-in-interfaces]
+name = Interfaces: no direct import of an ML or plotting framework
+type = forbidden
+source_modules =
+    src.interfaces
+forbidden_modules =
+    torch
+    lightgbm
+    matplotlib
+# The composition root builds the adapters, which load the frameworks lazily;
+# entry points never import a framework themselves.
+allow_indirect_imports = true

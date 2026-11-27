@@ -19,7 +19,6 @@ MODEL_CONFIG_DIR = PROJECT_ROOT / "configs" / "models"
 FINAL_CONFIG_DIR = PROJECT_ROOT / "configs" / "final"
 # Sections of a frozen config that record how it was chosen, not model settings.
 FROZEN_ONLY_KEYS = ("refit", "selection")
-LIGHTGBM = "lgbm"
 # Read from the config files, so that listing the models imports neither family.
 TRAINABLE_MODELS = sorted(path.stem for path in MODEL_CONFIG_DIR.glob("*.yaml"))
 
@@ -61,6 +60,12 @@ class YamlConfigSource(ConfigSource):
 
     def __init__(self, final_dir: Path = FINAL_CONFIG_DIR) -> None:
         self.final_dir = final_dir
+
+    def model_config(self, model: str) -> dict[str, Any]:
+        return load_model_config(model)
+
+    def frozen_overrides(self, model: str) -> dict[str, Any]:
+        return frozen_overrides(model, self.final_dir)
 
     def final_config(self, model: str) -> dict[str, Any]:
         return load_config(self.final_dir / f"{model}.yaml")

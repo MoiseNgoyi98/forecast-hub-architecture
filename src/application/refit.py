@@ -17,21 +17,13 @@ from typing import Any
 import pandas as pd
 
 from src.application.backtest import run_backtest
+from src.application.experiments import ExperimentBuilder
 from src.application.training import RunOutcome, training_summary
 from src.domain.baselines import baseline_model
-from src.domain.configuration import apply_overrides
 from src.domain.evaluation import BacktestResult
 from src.domain.ports import ConfigSource, ModelFactory, ResultStore, RunRegistry
-from src.infrastructure.model_configs import (
-    LIGHTGBM,
-    frozen_overrides,
-    load_model_config,
-)
 
 TEST_PERIOD = "test"
-# Setting that fixes the length of training once early stopping is gone.
-EPOCH_SETTINGS = {LIGHTGBM: "model.num_boost_round"}
-NEURAL_EPOCH_SETTING = "training.max_epochs"
 
 
 @dataclass(frozen=True)
@@ -91,15 +83,20 @@ def evaluation_plan(
     return plan
 
 
-def refit_model_config(model: str, epochs: int) -> dict[str, Any]:
+def refit_model_config(
+    model: str, epochs: int, configs: ConfigSource
+) -> dict[str, Any]:
     """Frozen settings of configs/final/{model}.yaml with a fixed training length.
 
     Without validation data there is no early stopping: the network trains
     exactly ``epochs`` epochs, LightGBM exactly ``epochs`` boosting rounds.
     """
-    setting = EPOCH_SETTINGS.get(model, NEURAL_EPOCH_SETTING)
-    overrides = {**frozen_overrides(model), setting: epochs}
-    return apply_overrides(load_model_config(model), overrides)
+    return (
+        ExperimentBuilder(configs, model)
+        .frozen()
+        .training_length(epochs)
+        .model_settings()
+    )
 
 
 def authorize_test_access(unlock: bool, freeze_tag: str, registry: RunRegistry) -> None:
@@ -154,6 +151,7 @@ def refit_and_evaluate(
     results: ResultStore,
     registry: RunRegistry,
     models: ModelFactory,
+    configs: ConfigSource,
 ) -> RunOutcome:
     """Refit on every date up to the validation end, then forecast all test origins.
 
@@ -161,13 +159,24 @@ def refit_and_evaluate(
     policy for the test period); the forecaster gets no validation panel, so
     nothing is early-stopped and the scalers are fitted on the same dates.
     """
-    model_config = refit_model_config(run.model, run.refit_epochs)
-    forecaster = models.create(model_config, run.group, run.name, feature_config)
+    experiment = (
+        ExperimentBuilder(configs, run.model)
+        .group(run.group)
+        .base(config)
+        .seed(run.seed)
+        .frozen()
+        .training_length(run.refit_epochs)
+        .named(run.name)
+        .build()
+    )
+    forecaster = models.create(
+        experiment.model_config, experiment.group, experiment.run_name, feature_config
+    )
     backtest = run_backtest(
         forecaster,
         panel,
         TEST_PERIOD,
-        {**config, "seed": run.seed},
+        experiment.config,
         results,
         registry,
         baseline=config["evaluation"]["baseline_model"],

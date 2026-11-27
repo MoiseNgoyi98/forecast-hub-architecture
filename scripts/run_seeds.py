@@ -31,12 +31,12 @@ from src.application.analysis.selection import (
     main_model,
     selection_score,
 )
-from src.application.training import run_name_for
-from src.domain.configuration import apply_overrides
+from src.application.experiments import ExperimentBuilder
+from src.domain.experiment import run_name_for
 from src.infrastructure.config import load_config
-from src.infrastructure.model_configs import load_model_config
 from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.infrastructure.run_registry import require_clean_worktree
+from src.interfaces.composition import config_source
 from src.interfaces.launch import (
     has_results,
     launch_run,
@@ -99,7 +99,11 @@ def seed_row(
 
 def freeze_config(model: str, choice: dict, best_epochs: list[int], row: dict) -> Path:
     """configs/final/{model}.yaml: selected settings and the fixed epochs of the refit."""
-    config = apply_overrides(load_model_config(model), choice["overrides"])
+    config = (
+        ExperimentBuilder(config_source(), model)
+        .overrides(choice["overrides"])
+        .model_settings()
+    )
     refit_epochs = round(statistics.median(best_epochs))
     config["refit"] = {
         # No validation data is left for early stopping in the final refit.

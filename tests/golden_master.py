@@ -29,8 +29,8 @@ import numpy as np
 import pandas as pd
 
 from src.application.backtest import run_backtest
+from src.application.experiments import ExperimentBuilder
 from src.domain.baselines import baseline_model
-from src.domain.configuration import apply_overrides
 from src.domain.evaluation import (
     SERIES_KEYS,
     BacktestResult,
@@ -42,7 +42,7 @@ from src.domain.forecaster import Forecaster
 from src.domain.metrics import validate_predictions
 from src.domain.periods import evaluation_origins, slice_period
 from src.infrastructure.config import load_config, load_feature_config
-from src.infrastructure.model_configs import frozen_overrides, load_model_config
+from src.infrastructure.model_configs import YamlConfigSource
 from src.infrastructure.model_factory import RegistryModelFactory
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
@@ -174,11 +174,20 @@ def lightgbm_forecaster(
     It is fitted on the train period; the validation origins of ``panel`` only
     choose the early-stopping round, exactly as in the stored validation run.
     """
-    model_config = apply_overrides(
-        load_model_config(LIGHTGBM_MODEL), frozen_overrides(LIGHTGBM_MODEL)
+    experiment = (
+        ExperimentBuilder(YamlConfigSource(), LIGHTGBM_MODEL)
+        .group(LIGHTGBM_GROUP)
+        .base(config)
+        .frozen()
+        .named(LIGHTGBM_RUN)
+        .build()
     )
     return RegistryModelFactory(results_dir).create(
-        model_config, LIGHTGBM_GROUP, LIGHTGBM_RUN, load_feature_config(), panel
+        experiment.model_config,
+        experiment.group,
+        experiment.run_name,
+        load_feature_config(),
+        panel,
     )
 
 

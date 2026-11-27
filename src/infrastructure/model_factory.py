@@ -14,10 +14,10 @@ from typing import Any
 
 import pandas as pd
 
+from src.domain.experiment import LIGHTGBM
 from src.domain.forecaster import Forecaster
 from src.domain.ports import ModelFactory
 from src.domain.registry import Registry
-from src.infrastructure.model_configs import LIGHTGBM
 
 MODELS: Registry[Forecaster] = Registry("model")
 

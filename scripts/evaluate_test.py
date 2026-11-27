@@ -98,6 +98,7 @@ def run_one(run: PlannedRun, config: dict, results_dir: Path) -> None:
             results,
             registry,
             model_factory(results_dir),
+            config_source(),
         )
         result = outcome.backtest
         print(
@@ -138,7 +139,7 @@ def main() -> None:
     # file that no longer matches its selection fails before any test score exists.
     for run in plan:
         if not run.is_baseline:
-            refit_model_config(run.model, run.refit_epochs)
+            refit_model_config(run.model, run.refit_epochs, config_source())
     done = [run for run in plan if metrics_path(results_dir, run.name).exists()]
     if done and not args.resume:
         raise SystemExit(

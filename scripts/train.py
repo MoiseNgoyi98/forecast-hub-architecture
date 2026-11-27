@@ -31,7 +31,12 @@ from src.infrastructure.model_configs import TRAINABLE_MODELS
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.infrastructure.run_registry import require_clean_worktree
-from src.interfaces.composition import model_factory, result_store, run_registry
+from src.interfaces.composition import (
+    config_source,
+    model_factory,
+    result_store,
+    run_registry,
+)
 
 PERIOD = "val"
 SHOWN_COLUMNS = [
@@ -109,6 +114,7 @@ def main() -> None:
         references=result_store(config),
         registry=run_registry(config),
         models=model_factory(results_dir),
+        configs=config_source(),
         seed=args.seed,
         period=PERIOD,
         overrides=dict(parse_override(text) for text in args.overrides),

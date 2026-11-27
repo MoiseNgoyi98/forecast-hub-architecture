@@ -73,6 +73,18 @@ class ConfigSource(ABC):
     """Model settings: searched on validation, then frozen for the final refit."""
 
     @abstractmethod
+    def model_config(self, model: str) -> dict[str, Any]:
+        """Settings of ``model`` before any override (``model`` and ``training`` sections)."""
+
+    @abstractmethod
+    def frozen_overrides(self, model: str) -> dict[str, Any]:
+        """The overrides selected on validation, which rebuild the frozen settings.
+
+        Raises:
+            ValueError: if they no longer rebuild the frozen settings exactly.
+        """
+
+    @abstractmethod
     def final_config(self, model: str) -> dict[str, Any]:
         """Frozen settings of ``model`` with how they were chosen (``selection``, ``refit``)."""
 

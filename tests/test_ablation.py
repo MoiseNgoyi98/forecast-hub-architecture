@@ -21,7 +21,7 @@ from src.application.analysis.ablation import (
     mean_over_seeds,
     slice_wape,
 )
-from src.application.training import run_name_for
+from src.domain.experiment import run_name_for
 from src.domain.features import availability, block_columns, group_features
 from src.domain.schema import columns_with
 from src.infrastructure.config import load_config, load_feature_config

@@ -12,11 +12,10 @@ from typing import Any
 import pandas as pd
 
 from src.application.backtest import run_backtest
-from src.domain.configuration import apply_overrides
+from src.application.experiments import ExperimentBuilder
 from src.domain.evaluation import BacktestResult
 from src.domain.forecaster import Forecaster
-from src.domain.ports import ModelFactory, ResultStore, RunRegistry
-from src.infrastructure.model_configs import load_model_config
+from src.domain.ports import ConfigSource, ModelFactory, ResultStore, RunRegistry
 
 
 @dataclass(frozen=True)
@@ -26,12 +25,6 @@ class RunOutcome:
     run_name: str
     backtest: BacktestResult
     summary: dict[str, Any]
-
-
-def run_name_for(model: str, group: str, seed: int | None = None) -> str:
-    """``{model}_{group}``, with ``_seed{seed}`` for the stability runs."""
-    name = f"{model}_{group}"
-    return name if seed is None else f"{name}_seed{seed}"
 
 
 def training_summary(forecaster: Forecaster) -> dict[str, Any]:
@@ -59,6 +52,7 @@ def train_and_evaluate(
     references: ResultStore,
     registry: RunRegistry,
     models: ModelFactory,
+    configs: ConfigSource,
     seed: int | None = None,
     period: str = "val",
     overrides: dict[str, Any] | None = None,
@@ -76,23 +70,36 @@ def train_and_evaluate(
         references: Store of the official baseline scores used for the gains.
         registry: The run registry (always the main one).
         models: Builds the forecaster of the model configuration.
+        configs: Where the model settings come from.
         seed: Seed of this run; ``None`` keeps ``config["seed"]``.
         period: Evaluated period.
         overrides: Dotted-path model settings to replace (tuning grid).
         run_name: Name of the run; defaults to ``{model}_{group}`` (+ ``_seed{seed}``).
     """
-    run_name = run_name or run_name_for(model, group, seed)
-    run_config = config if seed is None else {**config, "seed": seed}
-    model_config = apply_overrides(load_model_config(model), overrides or {})
-    forecaster = models.create(model_config, group, run_name, feature_config, panel)
+    experiment = (
+        ExperimentBuilder(configs, model)
+        .group(group)
+        .base(config)
+        .seed(seed)
+        .overrides(overrides or {})
+        .named(run_name)
+        .build()
+    )
+    forecaster = models.create(
+        experiment.model_config,
+        experiment.group,
+        experiment.run_name,
+        feature_config,
+        panel,
+    )
     backtest = run_backtest(
         forecaster,
         panel,
         period,
-        run_config,
+        experiment.config,
         results,
         registry,
         baseline=config["evaluation"]["baseline_model"],
         references=references,
     )
-    return RunOutcome(run_name, backtest, training_summary(forecaster))
+    return RunOutcome(experiment.run_name, backtest, training_summary(forecaster))

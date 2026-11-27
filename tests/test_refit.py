@@ -15,7 +15,6 @@ from statistics import median
 import pandas as pd
 import pytest
 
-from src.application import refit
 from src.application.refit import (
     PlannedRun,
     authorize_test_access,
@@ -194,7 +193,7 @@ def test_refit_config_is_frozen_with_fixed_length(
     model: str, setting: tuple[str, str]
 ) -> None:
     epochs = frozen_refit_epochs(model, YamlConfigSource())
-    refit_config = refit_model_config(model, epochs)
+    refit_config = refit_model_config(model, epochs, YamlConfigSource())
     section, key = setting
     assert refit_config[section][key] == epochs
 
@@ -217,6 +216,15 @@ def synthetic_test_config(tmp_path: Path) -> dict:
     )
 
 
+class CpuConfigSource(YamlConfigSource):
+    """The project's model settings, forced onto the CPU: the synthetic run stays deterministic."""
+
+    def model_config(self, model: str) -> dict:
+        return apply_overrides(
+            super().model_config(model), {"training.force_cpu": True}
+        )
+
+
 def evaluate_synthetic_plan(panel: pd.DataFrame, root: Path) -> dict:
     """Baselines, then a GRU refit on the synthetic panel; returns the training summary.
 
@@ -228,25 +236,16 @@ def evaluate_synthetic_plan(panel: pd.DataFrame, root: Path) -> dict:
     for name in ("naive_lag7", "naive_lag364"):
         evaluate_baseline(PlannedRun(name, name, 0), config, panel, results, registry)
     run = PlannedRun("gru_B_refit_seed0", "gru", 0, "B", REFIT_EPOCHS)
-    real_loader = refit.load_model_config
-    with pytest.MonkeyPatch.context() as patch:
-        # The CPU keeps the synthetic run deterministic; every other setting is frozen.
-        patch.setattr(
-            refit,
-            "load_model_config",
-            lambda model: apply_overrides(
-                real_loader(model), {"training.force_cpu": True}
-            ),
-        )
-        outcome = refit_and_evaluate(
-            run,
-            config,
-            FEATURE_CONFIG,
-            panel,
-            results,
-            registry,
-            RegistryModelFactory(results_dir),
-        )
+    outcome = refit_and_evaluate(
+        run,
+        config,
+        FEATURE_CONFIG,
+        panel,
+        results,
+        registry,
+        RegistryModelFactory(results_dir),
+        CpuConfigSource(),
+    )
     return outcome.summary
 
 
@@ -324,8 +323,9 @@ def test_lightgbm_test_run_never_loads_pytorch() -> None:
         "'evaluate_test', 'scripts/evaluate_test.py')\n"
         "spec.loader.exec_module(importlib.util.module_from_spec(spec))\n"
         "from src.application.refit import refit_model_config\n"
+        "from src.infrastructure.model_configs import YamlConfigSource\n"
         "from src.infrastructure.model_factory import RegistryModelFactory\n"
-        "RegistryModelFactory().create(refit_model_config('lgbm', 1), 'B', 'x', {})\n"
+        "RegistryModelFactory().create(refit_model_config('lgbm', 1, YamlConfigSource()), 'B', 'x', {})\n"
         "print('torch' in sys.modules)\n"
     )
     output = subprocess.run(
