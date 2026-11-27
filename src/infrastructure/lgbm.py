@@ -24,13 +24,15 @@ from src.domain.features import (
     TargetScaler,
     arrays_for_group,
     arrays_from_frames,
-    max_lag_days,
 )
-from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
+from src.domain.forecaster import FORECAST_COLUMNS
+from src.domain.learned import LearnedForecaster
 from src.domain.metrics import wape
-from src.domain.periods import evaluation_origins, training_origins
+from src.domain.periods import evaluation_origins
+from src.domain.ports import ResultStore
 from src.domain.windows import SeriesArrays
 from src.infrastructure.paths import PROJECT_ROOT
+from src.infrastructure.result_store import FileResultStore
 
 CLOSED_CALENDAR = "is_closed_calendar"
 TARGET_PREFIX = "target_"
@@ -120,7 +122,7 @@ def wape_on_original_scale(
     return evaluate
 
 
-class LightGBMForecaster(Forecaster):
+class LightGBMForecaster(LearnedForecaster):
     """Gradient-boosted trees on hand-built window features, through the shared harness.
 
     Args:
@@ -182,21 +184,17 @@ class LightGBMForecaster(Forecaster):
             is_open,
         )
 
-    def fit(self, train_panel: pd.DataFrame, config: dict[str, Any]) -> None:
-        horizon, seed = config["output_length"], config["seed"]
-        fit_end = train_panel["date"].max()
-        self.pipeline = FeaturePipeline.fit(
-            train_panel, config, self.feature_config, fit_end
-        )
-        max_lag = max_lag_days(self.feature_config, config["panel"]["closed_days"])
+    def origin_settings(self, config: dict[str, Any]) -> dict[str, Any]:
         # The window features may reach further back than the networks' lookback.
-        origin_config = {
-            **config,
-            "lookback": max(config["lookback"], self.history_days),
-        }
-        origins = training_origins(
-            train_panel["date"].min(), origin_config, max_lag, fit_end
-        )
+        return {**config, "lookback": max(config["lookback"], self.history_days)}
+
+    def train(
+        self,
+        train_panel: pd.DataFrame,
+        origins: pd.DatetimeIndex,
+        config: dict[str, Any],
+    ) -> None:
+        horizon, seed = config["output_length"], config["seed"]
         features, y, *_ = self._examples(train_panel, origins, horizon)
 
         n_rows, max_rows = len(features), self.model_config["max_train_rows"]
@@ -268,10 +266,14 @@ class LightGBMForecaster(Forecaster):
         self.config_hash = config_hash(
             {"model": self.model_config, "base": config, "group": self.group}
         )
-        results_dir = self.results_dir or PROJECT_ROOT / config["paths"]["results"]
-        path = results_dir / "metrics" / f"{self.name}_training_summary.csv"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        pd.DataFrame([self.summary]).to_csv(path, index=False)
+
+    def training_summary(self) -> dict[str, Any]:
+        return self.summary
+
+    def summary_store(self, config: dict[str, Any]) -> ResultStore:
+        return FileResultStore(
+            self.results_dir or PROJECT_ROOT / config["paths"]["results"]
+        )
 
     def n_leaves(self) -> int:
         """Leaves of the trees up to the best iteration: the model's size in fitted values."""

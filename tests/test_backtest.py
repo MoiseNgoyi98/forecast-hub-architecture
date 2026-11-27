@@ -321,6 +321,9 @@ class MemoryResultStore(ResultStore):
     def replace_metrics(self, table, model_name: str, period: str, suffix: str = ""):
         self.tables[(model_name, period, suffix)] = table
 
+    def save_training_summary(self, run_name: str, summary: dict[str, Any]) -> None:
+        self.tables[(run_name, "training", "_summary")] = pd.DataFrame([summary])
+
 
 class MemoryRunRegistry(RunRegistry):
     def __init__(self) -> None:

@@ -23,12 +23,14 @@ from src.domain.features import (
     FeaturePipeline,
     arrays_for_group,
     arrays_from_frames,
-    max_lag_days,
 )
-from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
-from src.domain.periods import evaluation_origins, training_origins
+from src.domain.forecaster import FORECAST_COLUMNS
+from src.domain.learned import LearnedForecaster
+from src.domain.periods import evaluation_origins
+from src.domain.ports import ResultStore
 from src.domain.windows import SeriesArrays
 from src.infrastructure.paths import PROJECT_ROOT
+from src.infrastructure.result_store import FileResultStore
 from src.infrastructure.torch.dataset import WindowDataset
 from src.infrastructure.torch.dims import ModelDims
 from src.infrastructure.torch.gru import build_gru
@@ -56,7 +58,7 @@ MODEL_BUILDERS: dict[str, Callable[[dict[str, Any], ModelDims], nn.Module]] = {
 logger = logging.getLogger(__name__)
 
 
-class NeuralForecaster(Forecaster):
+class NeuralForecaster(LearnedForecaster):
     """A global network trained on every series, evaluated through the harness.
 
     Args:
@@ -97,15 +99,14 @@ class NeuralForecaster(Forecaster):
         features = self.pipeline.transform(panel, horizon)
         return arrays_for_group(features, self.group, horizon, self.feature_config)
 
-    def fit(self, train_panel: pd.DataFrame, config: dict[str, Any]) -> None:
+    def train(
+        self,
+        train_panel: pd.DataFrame,
+        origins: pd.DatetimeIndex,
+        config: dict[str, Any],
+    ) -> None:
         lookback, horizon = config["lookback"], config["output_length"]
-        fit_end = train_panel["date"].max()
-        self.pipeline = FeaturePipeline.fit(
-            train_panel, config, self.feature_config, fit_end
-        )
         arrays = self._arrays(train_panel, horizon)
-        max_lag = max_lag_days(self.feature_config, config["panel"]["closed_days"])
-        origins = training_origins(train_panel["date"].min(), config, max_lag, fit_end)
         train_set = WindowDataset(arrays, origins, lookback, horizon)
 
         evaluate = None
@@ -139,7 +140,7 @@ class NeuralForecaster(Forecaster):
         self.network = MODEL_BUILDERS[model_name](self.model_config["model"], dims)
 
         models_dir = self.models_dir or PROJECT_ROOT / config["paths"]["models"]
-        results_dir = self.results_dir or PROJECT_ROOT / config["paths"]["results"]
+        results_dir = self._results_dir(config)
         files = RunFiles(models_dir / self.name)
         observers = [
             ProgressLog(model_name),
@@ -160,9 +161,12 @@ class NeuralForecaster(Forecaster):
             observers=observers,
         )
         self._save_run(files, config)
-        self._write_summary(
-            results_dir / "metrics" / f"{self.name}_training_summary.csv"
-        )
+
+    def _results_dir(self, config: dict[str, Any]) -> Path:
+        return self.results_dir or PROJECT_ROOT / config["paths"]["results"]
+
+    def summary_store(self, config: dict[str, Any]) -> ResultStore:
+        return FileResultStore(self._results_dir(config))
 
     def run_info(self) -> dict[str, Any]:
         return {
@@ -176,26 +180,20 @@ class NeuralForecaster(Forecaster):
             "config_hash": self.config_hash,
         }
 
-    def _write_summary(self, path: Path) -> None:
+    def training_summary(self) -> dict[str, Any]:
         """One row per run: what the comparison tables report about training."""
         history = self.training.history
-        summary = pd.DataFrame(
-            [
-                {
-                    "run_name": self.name,
-                    "group": self.group,
-                    "n_parameters": self.training.n_parameters,
-                    "device": self.training.device,
-                    "epochs": len(history),
-                    "best_epoch": self.training.best_epoch,
-                    "best_val_wape": self.training.best_val_wape,
-                    "seconds_per_epoch": history["seconds"].mean(),
-                    "training_seconds": self.training.seconds,
-                }
-            ]
-        )
-        path.parent.mkdir(parents=True, exist_ok=True)
-        summary.to_csv(path, index=False)
+        return {
+            "run_name": self.name,
+            "group": self.group,
+            "n_parameters": self.training.n_parameters,
+            "device": self.training.device,
+            "epochs": len(history),
+            "best_epoch": self.training.best_epoch,
+            "best_val_wape": self.training.best_val_wape,
+            "seconds_per_epoch": history["seconds"].mean(),
+            "training_seconds": self.training.seconds,
+        }
 
     def _save_run(self, files: RunFiles, config: dict[str, Any]) -> None:
         """Config copy and fitted scalers next to the checkpoint."""

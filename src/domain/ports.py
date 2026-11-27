@@ -40,6 +40,10 @@ class ResultStore(ABC):
     ) -> None:
         """Overwrite a stored score table (used to complete the baselines' gains)."""
 
+    @abstractmethod
+    def save_training_summary(self, run_name: str, summary: dict[str, Any]) -> None:
+        """Store the one-row training summary of a learned model."""
+
 
 class RunRegistry(ABC):
     """The append-only log of evaluated runs and the code version behind them."""

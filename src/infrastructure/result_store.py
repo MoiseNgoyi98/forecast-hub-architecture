@@ -1,14 +1,15 @@
 """Backtest outputs stored as CSV files under a results directory.
 
-Layout under the root: ``predictions/{model}_{period}.csv`` and
+Layout under the root: ``predictions/{model}_{period}.csv``,
 ``metrics/{model}_{period}{suffix}.csv`` with suffix "", "_by_h",
-"_by_family" or "_by_store".
+"_by_family" or "_by_store", and ``metrics/{run}_training_summary.csv``.
 """
 
 from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -55,3 +56,8 @@ class FileResultStore(ResultStore):
         self, table: pd.DataFrame, model_name: str, period: str, suffix: str = ""
     ) -> None:
         table.to_csv(self._metrics_path(model_name, period, suffix), index=False)
+
+    def save_training_summary(self, run_name: str, summary: dict[str, Any]) -> None:
+        path = self.root / "metrics" / f"{run_name}_training_summary.csv"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame([summary]).to_csv(path, index=False)
