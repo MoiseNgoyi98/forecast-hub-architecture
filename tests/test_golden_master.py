@@ -21,9 +21,9 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
 
+from src.application.refit import baseline_model
 from src.infrastructure.panel_store import load_panel, panel_path
 from src.infrastructure.paths import PROJECT_ROOT
-from src.train.refit import baseline_model
 from tests.golden_master import (
     BASELINES,
     LIGHTGBM_FORECASTS,

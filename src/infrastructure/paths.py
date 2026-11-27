@@ -10,3 +10,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 BASE_CONFIG_PATH = PROJECT_ROOT / "configs" / "base.yaml"
+
+TEST_CONFIG_PATH = PROJECT_ROOT / "configs" / "test.yaml"
+ABLATION_CONFIG_PATH = PROJECT_ROOT / "configs" / "ablation.yaml"
+ABLATION_DIR = PROJECT_ROOT / "results" / "ablation"

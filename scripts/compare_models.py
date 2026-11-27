@@ -28,7 +28,7 @@ import pandas as pd
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.analysis.selection import aggregate_over_seeds
+from src.application.analysis.selection import aggregate_over_seeds
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.infrastructure.plotting.style import run_style, style_axes

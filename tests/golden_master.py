@@ -29,6 +29,7 @@ import numpy as np
 import pandas as pd
 
 from src.application.backtest import run_backtest
+from src.application.refit import baseline_model
 from src.domain.configuration import apply_overrides
 from src.domain.evaluation import (
     SERIES_KEYS,
@@ -41,11 +42,10 @@ from src.domain.forecaster import Forecaster
 from src.domain.metrics import validate_predictions
 from src.domain.periods import evaluation_origins, slice_period
 from src.infrastructure.config import load_config, load_feature_config
+from src.infrastructure.model_configs import frozen_overrides, load_model_config
+from src.infrastructure.model_factory import make_forecaster
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
-from src.train.launch import frozen_overrides
-from src.train.refit import baseline_model
-from src.train.run import load_model_config, make_forecaster
 
 GOLDEN_DIR = Path(__file__).parent / "golden"
 PERIOD = "val"

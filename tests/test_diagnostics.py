@@ -1,4 +1,4 @@
-"""Tests for the model-analysis helpers (src/analysis/diagnostics.py), on small hand-made data."""
+"""Tests for the model-analysis helpers (src/application/analysis/diagnostics.py), on small hand-made data."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.analysis import diagnostics
-from src.analysis.diagnostics import (
+from src.application.analysis import diagnostics
+from src.application.analysis.diagnostics import (
     CLOSURE_NEIGHBOUR,
     HOLIDAY,
     OTHER,

@@ -30,11 +30,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.application.backtest import fill_best_naive_gain
-from src.infrastructure.config import load_config, load_feature_config
-from src.infrastructure.panel_store import load_panel
-from src.infrastructure.paths import BASE_CONFIG_PATH
-from src.train.refit import (
-    TEST_CONFIG_PATH,
+from src.application.refit import (
     TEST_PERIOD,
     PlannedRun,
     authorize_test_access,
@@ -44,6 +40,9 @@ from src.train.refit import (
     refit_model_config,
     unlocked,
 )
+from src.infrastructure.config import load_config, load_feature_config
+from src.infrastructure.panel_store import load_panel
+from src.infrastructure.paths import BASE_CONFIG_PATH, TEST_CONFIG_PATH
 
 SHOWN_COLUMNS = ["h", "mae", "rmse", "wape", "mase", "gain_vs_naive"]
 

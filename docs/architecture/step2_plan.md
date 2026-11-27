@@ -226,7 +226,7 @@ forbidden_modules =
     subprocess
 
 [importlinter:contract:frameworks-in-adapters]
-name = Application and interfaces: no ML or plotting framework
+name = Application and interfaces: no direct import of an ML or plotting framework
 type = forbidden
 source_modules =
     src.application
@@ -235,7 +235,13 @@ forbidden_modules =
     torch
     lightgbm
     matplotlib
+allow_indirect_imports = true
 ```
+
+(`allow_indirect_imports` was added in sub-step 2.8: forbidden contracts follow
+indirect chains, and under the intermediate rule every use case reaches a
+framework through the model factory. The simulation of section 1 checked
+layers and cycles only, so it did not show this.)
 
 Notes:
 

@@ -1,4 +1,4 @@
-"""Tests for the test-evaluation summaries (src/analysis/holdout.py), on small hand-made tables."""
+"""Tests for the test-evaluation summaries (src/application/analysis/holdout.py), on small hand-made tables."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import math
 import pandas as pd
 import pytest
 
-from src.analysis.holdout import (
+from src.application.analysis.holdout import (
     METRICS,
     UNDEFINED,
     group_wape,

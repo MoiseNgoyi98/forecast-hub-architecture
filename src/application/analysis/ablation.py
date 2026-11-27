@@ -11,10 +11,6 @@ import pandas as pd
 
 from src.domain.features import SERIES_KEYS, group_features
 from src.domain.metrics import wape
-from src.infrastructure.paths import PROJECT_ROOT
-
-ABLATION_CONFIG_PATH = PROJECT_ROOT / "configs" / "ablation.yaml"
-ABLATION_DIR = PROJECT_ROOT / "results" / "ablation"
 
 
 def ablation_run_name(model: str, variant: str, seed: int) -> str:

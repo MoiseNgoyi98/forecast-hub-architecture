@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from src.analysis.selection import aggregate_over_seeds
+from src.application.analysis.selection import aggregate_over_seeds
 
 METRICS = ["mae", "rmse", "wape", "mase", "gain_vs_naive", "gain_vs_best_naive"]
 UNDEFINED = "undefined"

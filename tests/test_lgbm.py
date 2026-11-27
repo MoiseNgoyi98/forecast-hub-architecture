@@ -144,8 +144,9 @@ def test_training_rows_are_subsampled(worker: dict) -> None:
 def test_running_lightgbm_does_not_import_pytorch() -> None:
     """The LightGBM path of the run helper never loads PyTorch."""
     code = (
-        "import sys; import src.train.run as run; import src.infrastructure.lgbm; "
-        "print('torch' in sys.modules, run.TRAINABLE_MODELS)"
+        "import sys; import src.application.training; import src.infrastructure.lgbm; "
+        "from src.infrastructure.model_configs import TRAINABLE_MODELS; "
+        "print('torch' in sys.modules, TRAINABLE_MODELS)"
     )
     output = subprocess.run(
         [sys.executable, "-c", code],

@@ -32,14 +32,13 @@ import pandas as pd
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.analysis.ablation import (
-    ABLATION_DIR,
+from src.application.analysis.ablation import (
     DAY_TYPE_SLICE,
     PROMOTION_SLICE,
     ablation_run_name,
     attach_target_slices,
 )
-from src.analysis.diagnostics import (
+from src.application.analysis.diagnostics import (
     acf_bound,
     classify_errors,
     error_table,
@@ -54,10 +53,10 @@ from src.analysis.diagnostics import (
     spaced_origins,
     with_reference_flag,
 )
-from src.analysis.holdout import mark_undefined
+from src.application.analysis.holdout import mark_undefined
 from src.domain.periods import get_periods
 from src.infrastructure.config import load_config
-from src.infrastructure.paths import BASE_CONFIG_PATH
+from src.infrastructure.paths import ABLATION_DIR, BASE_CONFIG_PATH
 from src.infrastructure.plotting.figures import (
     plot_acf,
     plot_failure_cases,

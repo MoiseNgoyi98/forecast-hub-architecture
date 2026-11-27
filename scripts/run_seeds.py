@@ -25,24 +25,25 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.analysis.selection import (
+from src.application.analysis.selection import (
     aggregate_over_seeds,
     config_label,
     main_model,
     selection_score,
 )
+from src.application.training import run_name_for
 from src.domain.configuration import apply_overrides
 from src.infrastructure.config import load_config
+from src.infrastructure.model_configs import load_model_config
 from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.infrastructure.run_registry import require_clean_worktree
-from src.train.launch import (
+from src.interfaces.launch import (
     has_results,
     launch_run,
     read_metrics,
     read_summary,
     registered_seconds,
 )
-from src.train.run import load_model_config, run_name_for
 
 TUNING_CONFIG_PATH = PROJECT_ROOT / "configs" / "tuning.yaml"
 SELECTED_PATH = PROJECT_ROOT / "results" / "tuning" / "selected.yaml"

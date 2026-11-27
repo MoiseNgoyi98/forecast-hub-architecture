@@ -18,23 +18,22 @@ from typing import Any
 import pandas as pd
 
 from src.application.backtest import run_backtest
+from src.application.training import RunOutcome, training_summary
 from src.domain.baselines import SeasonalMean, SeasonalNaive
 from src.domain.configuration import apply_overrides
 from src.domain.evaluation import BacktestResult
 from src.domain.forecaster import Forecaster
 from src.infrastructure.config import load_config
+from src.infrastructure.model_configs import (
+    FINAL_CONFIG_DIR,
+    LIGHTGBM,
+    frozen_overrides,
+    load_model_config,
+)
+from src.infrastructure.model_factory import make_forecaster
 from src.infrastructure.paths import PROJECT_ROOT
 from src.infrastructure.run_registry import require_clean_worktree, tags_at_head
-from src.train.launch import FINAL_CONFIG_DIR, frozen_overrides
-from src.train.run import (
-    LIGHTGBM,
-    RunOutcome,
-    load_model_config,
-    make_forecaster,
-    training_summary,
-)
 
-TEST_CONFIG_PATH = PROJECT_ROOT / "configs" / "test.yaml"
 TEST_PERIOD = "test"
 # Setting that fixes the length of training once early stopping is gone.
 EPOCH_SETTINGS = {LIGHTGBM: "model.num_boost_round"}

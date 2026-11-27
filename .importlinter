@@ -8,11 +8,15 @@ include_external_packages = True
 [importlinter:contract:layers]
 name = Layers: interfaces > application > infrastructure > domain
 type = layers
+containers =
+    src
 layers =
-    src.interfaces
-    src.application
-    src.infrastructure
-    src.domain
+    interfaces
+    application
+    infrastructure
+    domain
+# Every package of src/ must be one of the layers.
+exhaustive = true
 
 [importlinter:contract:domain-pure]
 name = Domain: no framework, no file or process access
@@ -35,7 +39,7 @@ forbidden_modules =
     subprocess
 
 [importlinter:contract:frameworks-in-adapters]
-name = Application and interfaces: no ML or plotting framework
+name = Application and interfaces: no direct import of an ML or plotting framework
 type = forbidden
 source_modules =
     src.application
@@ -44,6 +48,11 @@ forbidden_modules =
     torch
     lightgbm
     matplotlib
+# Use cases reach the adapters through infrastructure (the model factory, which
+# imports each framework lazily); they must never import a framework themselves.
+# That only one framework is loaded per process is checked at run time by
+# tests/test_lgbm.py and tests/test_refit.py.
+allow_indirect_imports = true
 
 [importlinter:contract:acyclic]
 name = No dependency cycle between sibling packages, at any depth

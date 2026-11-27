@@ -29,9 +29,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.analysis.ablation import (
-    ABLATION_CONFIG_PATH,
-    ABLATION_DIR,
+from src.application.analysis.ablation import (
     DAY_TYPE_SLICE,
     PROMOTION_SLICE,
     ablation_decision,
@@ -42,12 +40,16 @@ from src.analysis.ablation import (
     mean_over_seeds,
     slice_wape,
 )
-from src.analysis.selection import aggregate_over_seeds, selection_score
+from src.application.analysis.selection import aggregate_over_seeds, selection_score
 from src.infrastructure.config import load_config, load_feature_config
 from src.infrastructure.panel_store import load_panel
-from src.infrastructure.paths import BASE_CONFIG_PATH
+from src.infrastructure.paths import (
+    ABLATION_CONFIG_PATH,
+    ABLATION_DIR,
+    BASE_CONFIG_PATH,
+)
 from src.infrastructure.plotting.style import model_color, run_style, style_axes
-from src.train.launch import read_metrics, registered_seconds
+from src.interfaces.launch import read_metrics, registered_seconds
 
 PERIOD = "val"
 METRIC_COLUMNS = ["wape", "mae", "rmse"]

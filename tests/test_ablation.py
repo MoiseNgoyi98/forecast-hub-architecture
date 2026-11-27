@@ -10,8 +10,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from src.analysis.ablation import (
-    ABLATION_DIR,
+from src.application.analysis.ablation import (
     DAY_TYPE_SLICE,
     PROMOTION_SLICE,
     ablation_decision,
@@ -22,12 +21,13 @@ from src.analysis.ablation import (
     mean_over_seeds,
     slice_wape,
 )
+from src.application.training import run_name_for
 from src.domain.features import availability, block_columns, group_features
 from src.domain.schema import columns_with
 from src.infrastructure.config import load_config, load_feature_config
-from src.infrastructure.paths import PROJECT_ROOT
-from src.train import launch
-from src.train.run import run_name_for
+from src.infrastructure.model_configs import frozen_overrides
+from src.infrastructure.paths import ABLATION_DIR, PROJECT_ROOT
+from src.interfaces import launch
 
 FEATURE_CONFIG = load_feature_config()
 ABLATION = load_config(PROJECT_ROOT / "configs" / "ablation.yaml")
@@ -185,7 +185,7 @@ def test_identical_variants_point_to_the_first_equal_variant() -> None:
 
 @pytest.mark.parametrize("model", ["gru", "transformer", "lgbm"])
 def test_frozen_overrides_rebuild_the_final_config(model: str) -> None:
-    overrides = launch.frozen_overrides(model)
+    overrides = frozen_overrides(model)
     frozen = load_config(PROJECT_ROOT / "configs" / "final" / f"{model}.yaml")
     assert overrides == frozen["selection"]["overrides"]
 
@@ -195,7 +195,7 @@ def test_frozen_overrides_detect_an_edited_final_config(tmp_path: Path) -> None:
     frozen["model"]["dropout"] = 0.5
     (tmp_path / "gru.yaml").write_text(yaml.safe_dump(frozen))
     with pytest.raises(ValueError, match="does not match"):
-        launch.frozen_overrides("gru", final_dir=tmp_path)
+        frozen_overrides("gru", final_dir=tmp_path)
 
 
 def test_ablation_run_names_never_reuse_stability_run_names() -> None:

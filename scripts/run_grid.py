@@ -21,7 +21,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.analysis.selection import (
+from src.application.analysis.selection import (
     config_label,
     grid_configurations,
     select_configuration,
@@ -30,7 +30,7 @@ from src.analysis.selection import (
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.infrastructure.run_registry import require_clean_worktree
-from src.train.launch import (
+from src.interfaces.launch import (
     has_results,
     launch_run,
     read_metrics,

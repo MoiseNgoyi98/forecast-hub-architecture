@@ -1,9 +1,7 @@
 """Train one model (neural network or LightGBM) and score it through the shared harness.
 
-PyTorch and LightGBM load two different OpenMP runtimes, which crash or deadlock
-once both have run in one process. Each model family is therefore imported only
-when it is used, and every run happens in its own process (one call of
-scripts/train.py per run).
+The forecaster comes from src/infrastructure/model_factory.py, which imports
+each model family only when it is used (see there).
 """
 
 from __future__ import annotations
@@ -18,13 +16,9 @@ from src.application.backtest import run_backtest
 from src.domain.configuration import apply_overrides
 from src.domain.evaluation import BacktestResult
 from src.domain.forecaster import Forecaster
-from src.infrastructure.config import load_config
+from src.infrastructure.model_configs import load_model_config
+from src.infrastructure.model_factory import make_forecaster
 from src.infrastructure.paths import PROJECT_ROOT
-
-MODEL_CONFIG_DIR = PROJECT_ROOT / "configs" / "models"
-LIGHTGBM = "lgbm"
-# Read from the config files, so that listing the models imports neither family.
-TRAINABLE_MODELS = sorted(path.stem for path in MODEL_CONFIG_DIR.glob("*.yaml"))
 
 
 @dataclass(frozen=True)
@@ -40,43 +34,6 @@ def run_name_for(model: str, group: str, seed: int | None = None) -> str:
     """``{model}_{group}``, with ``_seed{seed}`` for the stability runs."""
     name = f"{model}_{group}"
     return name if seed is None else f"{name}_seed{seed}"
-
-
-def load_model_config(model: str) -> dict[str, Any]:
-    """Configuration of one model from configs/models."""
-    return load_config(MODEL_CONFIG_DIR / f"{model}.yaml")
-
-
-def make_forecaster(
-    model_config: dict[str, Any],
-    group: str,
-    run_name: str,
-    feature_config: dict[str, Any],
-    validation_panel: pd.DataFrame | None,
-    results_dir: Path | None = None,
-) -> Forecaster:
-    """The forecaster of ``model_config``; ``validation_panel`` None means no early stopping."""
-    if model_config["model"]["name"] == LIGHTGBM:
-        from src.infrastructure.lgbm import LightGBMForecaster
-
-        return LightGBMForecaster(
-            model_config["model"],
-            feature_config,
-            group,
-            run_name,
-            validation_panel,
-            results_dir,
-        )
-    from src.infrastructure.torch.neural import NeuralForecaster
-
-    return NeuralForecaster(
-        model_config,
-        feature_config,
-        group,
-        run_name,
-        validation_panel=validation_panel,
-        results_dir=results_dir,
-    )
 
 
 def training_summary(forecaster: Forecaster) -> dict[str, Any]:

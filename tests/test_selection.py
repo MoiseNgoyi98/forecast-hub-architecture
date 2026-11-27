@@ -1,4 +1,4 @@
-"""Tests for the pre-registered selection rules (src/analysis/selection.py)."""
+"""Tests for the pre-registered selection rules (src/application/analysis/selection.py)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import math
 import pandas as pd
 import pytest
 
-from src.analysis.selection import (
+from src.application.analysis.selection import (
     aggregate_over_seeds,
     config_label,
     grid_configurations,

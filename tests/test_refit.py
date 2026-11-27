@@ -1,4 +1,4 @@
-"""Tests for the final refit and the guarded test evaluation (src/train/refit.py).
+"""Tests for the final refit and the guarded test evaluation (src/application/refit.py).
 
 Synthetic data only: no test checks the real test period. No test runs
 scripts/evaluate_test.py with --unlock-test against this repository, because
@@ -15,16 +15,8 @@ from statistics import median
 import pandas as pd
 import pytest
 
-from src.domain.configuration import apply_overrides
-from src.domain.periods import get_periods
-from src.domain.schema import columns_with
-from src.infrastructure.config import load_config
-from src.infrastructure.feature_store import load_pipeline
-from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
-from src.infrastructure.run_registry import append_run, read_registry
-from src.train import refit
-from src.train.refit import (
-    TEST_CONFIG_PATH,
+from src.application import refit
+from src.application.refit import (
     PlannedRun,
     authorize_test_access,
     evaluate_baseline,
@@ -34,6 +26,13 @@ from src.train.refit import (
     refit_model_config,
     unlocked,
 )
+from src.domain.configuration import apply_overrides
+from src.domain.periods import get_periods
+from src.domain.schema import columns_with
+from src.infrastructure.config import load_config
+from src.infrastructure.feature_store import load_pipeline
+from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT, TEST_CONFIG_PATH
+from src.infrastructure.run_registry import append_run, read_registry
 from tests.feature_fixtures import FEATURE_CONFIG, make_feature_panel
 from tests.synthetic import SYNTHETIC_CONFIG
 from tests.test_runinfo import make_repo
@@ -307,8 +306,8 @@ def test_lightgbm_test_run_never_loads_pytorch() -> None:
         "spec = importlib.util.spec_from_file_location("
         "'evaluate_test', 'scripts/evaluate_test.py')\n"
         "spec.loader.exec_module(importlib.util.module_from_spec(spec))\n"
-        "from src.train.refit import refit_model_config\n"
-        "from src.train.run import make_forecaster\n"
+        "from src.application.refit import refit_model_config\n"
+        "from src.infrastructure.model_factory import make_forecaster\n"
         "make_forecaster(refit_model_config('lgbm', 1), 'B', 'x', {}, None)\n"
         "print('torch' in sys.modules)\n"
     )
