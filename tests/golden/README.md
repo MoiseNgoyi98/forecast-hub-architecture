@@ -85,3 +85,39 @@ python -m tests.golden_master write --overwrite
 ```
 
 Without `--overwrite` existing fixtures are never replaced.
+
+## Training and panel-build fixtures
+
+The forecast fixtures above restore trained networks; they never train one.
+`tests/golden_training.py` records what training produces, so that changes to
+the training path (loop, early stopping, scheduler, checkpoint and log files,
+fit skeleton) are checked as well. Built with
+
+```bash
+python -m tests.golden_training write
+```
+
+on 2026-11-27, same environment as above, on the CPU.
+
+| File | Content |
+|------|---------|
+| `training_history.parquet` | epoch, training loss, validation WAPE and learning rate of each epoch (wall-clock seconds left out) |
+| `training_forecasts.parquet` | forecasts of each trained network at the 7 validation origins of the synthetic configuration (784 rows) |
+| `training_summary.json` | best epoch, epochs run, parameter count, SHA-256 of the final weights and of the saved checkpoint, files written |
+| `panel_build.parquet` | `build_panel` applied to the synthetic raw frames of `tests/test_clean.py` (448 rows) |
+
+Four training scenarios on the synthetic panel of `tests/feature_fixtures.py`
+(2 series), feature group B, seed of `tests/synthetic.py`:
+
+| Scenario | Network | Training | Epochs run / best |
+|----------|---------|----------|-------------------|
+| `gru_early_stopping` | GRU, hidden 16 | train period, early stopping and plateau scheduler on the validation origins, up to 12 epochs | 6 / 3 |
+| `transformer_early_stopping` | Transformer, d_model 16 | same | 5 / 2 |
+| `gru_refit` | GRU | train + validation, 3 epochs, no validation | 3 / 3 |
+| `transformer_refit` | Transformer | same | 3 / 3 |
+
+The early-stopping runs stop before the epoch limit and halve the learning
+rate, so both branches of the loop are covered. Two runs in separate
+processes gave identical weights, histories and forecasts; the tests in
+`tests/test_golden_training.py` compare everything exactly and take about
+3 seconds, without `data/` or `models/`.

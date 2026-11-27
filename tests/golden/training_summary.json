@@ -1,0 +1,70 @@
+{
+  "gru_early_stopping": {
+    "best_epoch": 3,
+    "epochs": 6,
+    "n_parameters": 3409,
+    "weights_sha256": "25b4c3881d8af353179c836eea2606b4af0bc4b2cde962c92173cc8fb5ea181b",
+    "checkpoint_sha256": "25b4c3881d8af353179c836eea2606b4af0bc4b2cde962c92173cc8fb5ea181b",
+    "files": [
+      "models/gru_early_stopping/best.pt",
+      "models/gru_early_stopping/config.yaml",
+      "models/gru_early_stopping/scalers/category_encoder.json",
+      "models/gru_early_stopping/scalers/covariate_scaler.json",
+      "models/gru_early_stopping/scalers/target_scaler.json",
+      "results/figures/loss_gru_early_stopping.png",
+      "results/metrics/gru_early_stopping_training_log.csv",
+      "results/metrics/gru_early_stopping_training_summary.csv"
+    ]
+  },
+  "transformer_early_stopping": {
+    "best_epoch": 2,
+    "epochs": 5,
+    "n_parameters": 3697,
+    "weights_sha256": "8dc11c72c63c49bc10bf6dc7fc9c716ead8073c7e8288a7762a2f2d8b7207e54",
+    "checkpoint_sha256": "8dc11c72c63c49bc10bf6dc7fc9c716ead8073c7e8288a7762a2f2d8b7207e54",
+    "files": [
+      "models/transformer_early_stopping/best.pt",
+      "models/transformer_early_stopping/config.yaml",
+      "models/transformer_early_stopping/scalers/category_encoder.json",
+      "models/transformer_early_stopping/scalers/covariate_scaler.json",
+      "models/transformer_early_stopping/scalers/target_scaler.json",
+      "results/figures/loss_transformer_early_stopping.png",
+      "results/metrics/transformer_early_stopping_training_log.csv",
+      "results/metrics/transformer_early_stopping_training_summary.csv"
+    ]
+  },
+  "gru_refit": {
+    "best_epoch": 3,
+    "epochs": 3,
+    "n_parameters": 3409,
+    "weights_sha256": "70656f1ca3a18c42a57fcb27ee9a1e6ede8f4e8985c8a4beebf8b00aa7c9a12e",
+    "checkpoint_sha256": "70656f1ca3a18c42a57fcb27ee9a1e6ede8f4e8985c8a4beebf8b00aa7c9a12e",
+    "files": [
+      "models/gru_refit/best.pt",
+      "models/gru_refit/config.yaml",
+      "models/gru_refit/scalers/category_encoder.json",
+      "models/gru_refit/scalers/covariate_scaler.json",
+      "models/gru_refit/scalers/target_scaler.json",
+      "results/figures/loss_gru_refit.png",
+      "results/metrics/gru_refit_training_log.csv",
+      "results/metrics/gru_refit_training_summary.csv"
+    ]
+  },
+  "transformer_refit": {
+    "best_epoch": 3,
+    "epochs": 3,
+    "n_parameters": 3697,
+    "weights_sha256": "c88735741787f387aab145db172ca25c075cb01eb2aa0b2c22722b04b7bb2955",
+    "checkpoint_sha256": "c88735741787f387aab145db172ca25c075cb01eb2aa0b2c22722b04b7bb2955",
+    "files": [
+      "models/transformer_refit/best.pt",
+      "models/transformer_refit/config.yaml",
+      "models/transformer_refit/scalers/category_encoder.json",
+      "models/transformer_refit/scalers/covariate_scaler.json",
+      "models/transformer_refit/scalers/target_scaler.json",
+      "results/figures/loss_transformer_refit.png",
+      "results/metrics/transformer_refit_training_log.csv",
+      "results/metrics/transformer_refit_training_summary.csv"
+    ]
+  }
+}
