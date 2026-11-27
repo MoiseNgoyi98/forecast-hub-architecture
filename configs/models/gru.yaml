@@ -1,0 +1,30 @@
+# Global GRU encoder + step-wise MLP decoder (direct 28-day output).
+model:
+  name: gru
+  hidden_size: 64
+  num_layers: 1
+  # Applied to the encoder summary and inside the decoder (a 1-layer GRU has
+  # no internal dropout).
+  dropout: 0.2
+  # One embedding per static column (store, family, type, cluster).
+  embedding_dim: 4
+  # Width of the decoder MLP shared across the 28 future days.
+  decoder_hidden: 64
+
+training:
+  # Within the recommended range of 32-128.
+  batch_size: 128
+  learning_rate: 1.0e-3
+  weight_decay: 0.0
+  max_epochs: 40
+  # Early stopping: epochs without a lower validation WAPE before stopping.
+  patience: 6
+  # A new best must lower the validation WAPE by more than this.
+  min_delta: 1.0e-4
+  grad_clip_norm: 1.0
+  lr_scheduler:
+    enabled: true
+    # ReduceLROnPlateau on validation WAPE.
+    factor: 0.5
+    patience: 2
+  force_cpu: false

@@ -1,0 +1,16 @@
+main_model: gru
+rule: 'mean score gru 0.1138 (std 0.0017), transformer 0.1128 (std 0.0009); gap 0.0011,
+  larger std 0.0017: gap smaller than the seed spread, so gru (simpler) is kept.'
+seed_scores:
+  gru:
+  - 0.1118874817247739
+  - 0.11527410464950012
+  - 0.11432501975503312
+  lgbm:
+  - 0.11294371842357777
+  - 0.11769787173064881
+  - 0.11560825431565595
+  transformer:
+  - 0.11369764992733677
+  - 0.11270604787104581
+  - 0.11186638823937968

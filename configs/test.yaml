@@ -1,0 +1,23 @@
+# Pre-registered evaluation on the test period (docs/protocol.md, "Test
+# evaluation (pre-registered)"). Fixed before the test period is opened; no
+# setting here or in configs/final/ changes afterwards.
+
+# scripts/evaluate_test.py runs only on a commit carrying this tag.
+freeze_tag: pre-test-freeze
+results_dir: results/test
+
+# Run first and in this order: the reference baseline (evaluation.baseline_model)
+# and the other seasonal-naive baselines must be scored before any gain is read.
+baselines: [naive_lag7, naive_lag364, naive_mean4w]
+
+# Each learned run is refitted once per stability seed on train + validation
+# with the frozen settings of configs/final/{model}.yaml. refit_epochs replaces
+# the frozen refit.epochs only where the group differs from the one the
+# frozen value was measured on.
+learned:
+  - {model: gru, group: B}
+  - {model: transformer, group: B}
+  - {model: lgbm, group: B}
+  # Out-of-sample check of the ablation. Same rule as configs/final: median best
+  # epoch of the gru_A ablation runs over the three seeds (14, 7, 12).
+  - {model: gru, group: A, refit_epochs: 12}

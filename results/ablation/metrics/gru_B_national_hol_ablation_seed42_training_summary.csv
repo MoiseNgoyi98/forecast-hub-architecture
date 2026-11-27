@@ -1,0 +1,2 @@
+run_name,group,n_parameters,device,epochs,best_epoch,best_val_wape,seconds_per_epoch,training_seconds
+gru_B_national_hol_ablation_seed42,B_national_hol,10761,mps,20,14,0.11099493421725377,4.3042635707766745,86.09538766695186

@@ -1,0 +1,35 @@
+# Frozen gru configuration (selected on validation; see docs/protocol.md).
+model:
+  name: gru
+  hidden_size: 32
+  num_layers: 1
+  dropout: 0.2
+  embedding_dim: 4
+  decoder_hidden: 64
+training:
+  batch_size: 128
+  learning_rate: 0.001
+  weight_decay: 0.0
+  max_epochs: 40
+  patience: 6
+  min_delta: 0.0001
+  grad_clip_norm: 1.0
+  lr_scheduler:
+    enabled: true
+    factor: 0.5
+    patience: 2
+  force_cpu: false
+refit:
+  epochs: 8
+  rule: median best epoch (boosting round for LightGBM) over the stability seeds
+  best_epochs_by_seed:
+  - 7
+  - 9
+  - 8
+selection:
+  grid_run: gru_B_grid1
+  overrides:
+    model.hidden_size: 32
+    training.learning_rate: 0.001
+  validation_score_mean: 0.113829
+  validation_score_std: 0.001747

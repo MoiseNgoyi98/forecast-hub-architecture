@@ -1,0 +1,62 @@
+# Model analysis (docs/analysis_notes.md). Reads stored forecasts only: no
+# model is fitted, run or changed. Written by scripts/run_analysis.py.
+
+output_dir: results/analysis
+figure_prefix: analysis_
+
+# Reported models, in display order. A learned model's forecast is the mean of
+# its three seed forecasts (stability seeds of configs/base.yaml).
+models: [gru_B, transformer_B, lgbm_B, naive_lag7, naive_mean4w]
+main_model: gru_B
+# Sales history + calendar only: the out-of-sample check of the feature ablation.
+history_model: gru_A
+# Baselines used only for the open question on the 52-week naive forecast.
+seasonal_reference: naive_lag364
+# Horizons of the slice tables (shortest and longest official horizon).
+slice_horizons: [7, 28]
+
+representative:
+  # Display order of the four series. Every rule is applied to the open days of
+  # the train period; a series already chosen is skipped for the next role.
+  roles: [highest_volume, lowest_volume, most_promotion_days, most_irregular]
+
+fan:
+  # Origins spread evenly over the test origins (first, middle, last).
+  n_origins: 3
+  # Sales history shown before each origin.
+  history_days: 28
+
+holidays:
+  # Target days shown before and after each national holiday or event episode.
+  window_days: 7
+
+failures:
+  horizon: 7
+  n_largest: 10
+  # A target day is a closure neighbour if a closed day of its series lies
+  # within this many days.
+  closure_neighbour_days: 1
+  # A target day is a holiday case if it is, or neighbours by this many days,
+  # a day-off holiday (any scope) or an event for its store.
+  holiday_neighbour_days: 1
+  # A spike: actual sales at least this many times the series' centred
+  # rolling median, or at most its inverse.
+  spike_ratio: 1.5
+  # Centred window (days, odd) of the rolling median that defines a spike.
+  level_window_days: 29
+  # Cases shown in the figure: largest over-forecast, largest under-forecast,
+  # then the largest error of a category not shown yet.
+  n_examples: 3
+  # Days shown on each side of a failing target day.
+  example_window_days: 14
+
+residuals:
+  horizon: 7
+  max_lag: 28
+  # Two-sided 95% band of a white-noise autocorrelation: +- z / sqrt(n).
+  confidence_z: 1.96
+
+seasonal_naive_check:
+  # Season of the naive forecast whose test degradation is examined (days).
+  lag: 364
+  horizon: 7

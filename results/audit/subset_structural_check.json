@@ -1,0 +1,12 @@
+{
+  "val": {
+    "family_months_all_zero": [],
+    "store_zero_stretches": [],
+    "pass": true
+  },
+  "test": {
+    "family_months_all_zero": [],
+    "store_zero_stretches": [],
+    "pass": true
+  }
+}

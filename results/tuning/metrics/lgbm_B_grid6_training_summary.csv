@@ -1,0 +1,2 @@
+run_name,group,n_parameters,device,epochs,best_epoch,best_val_wape,seconds_per_epoch,training_seconds,train_rows
+lgbm_B_grid6,B,18796,cpu,248,148,0.11781896063420448,0.06528866028266718,16.191587750101462,1008000

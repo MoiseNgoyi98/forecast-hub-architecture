@@ -1,0 +1,41 @@
+# Frozen lgbm configuration (selected on validation; see docs/protocol.md).
+model:
+  name: lgbm
+  history_days: 7
+  mean_windows:
+  - 7
+  - 28
+  static_features:
+  - store_nbr_id
+  - family_id
+  max_train_rows: 1200000
+  num_boost_round: 3000
+  early_stopping_rounds: 100
+  log_period: 100
+  params:
+    objective: l1
+    learning_rate: 0.03
+    num_leaves: 63
+    min_data_in_leaf: 100
+    feature_fraction: 0.8
+    bagging_fraction: 0.8
+    bagging_freq: 1
+    lambda_l2: 1.0
+    num_threads: 8
+    deterministic: true
+    force_row_wise: true
+    verbosity: -1
+refit:
+  epochs: 798
+  rule: median best epoch (boosting round for LightGBM) over the stability seeds
+  best_epochs_by_seed:
+  - 1426
+  - 575
+  - 798
+selection:
+  grid_run: lgbm_B_grid3
+  overrides:
+    model.params.num_leaves: 63
+    model.params.learning_rate: 0.03
+  validation_score_mean: 0.115417
+  validation_score_std: 0.002383

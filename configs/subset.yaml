@@ -1,0 +1,25 @@
+# Written by scripts/select_subset.py. Do not edit by hand.
+stores:
+- 44
+- 45
+- 47
+- 3
+- 46
+- 51
+- 11
+- 50
+- 37
+- 38
+families:
+- GROCERY I
+- CLEANING
+- BREAD/BAKERY
+- MEATS
+- DELI
+selection_rule: 'Families (D1): the 5 largest TRAIN families by volume with no recording-gap month (mean
+  daily sales < 0.6 x the family''s 0.75-quantile month) and < 5% zero days after store opening. Stores
+  (D2): exclude stores without TRAIN sales, late openers (first sale after the median first-sale date)
+  and stores with whole-store zero stretches >= 15 days; rank by TRAIN volume; take the top 10 with at
+  most 5 stores per city.'
+train_end: '2016-03-31'
+generated: '2026-11-12'

@@ -1,0 +1,128 @@
+"""Train a neural model on the train period and evaluate it on the validation origins.
+
+Usage (from the project root):
+    python scripts/train.py --model gru --group B [--official]
+
+Reads configs/models/{model}.yaml and the feature group from
+configs/features.yaml. Writes models/{model}_{group}/ (checkpoint, config
+copy, scalers), the training log and loss figure, the predictions and
+metrics files of the harness, and one row of results/runs/runs.csv.
+"""
+
+from __future__ import annotations
+
+import os
+
+# Must be set before torch is imported anywhere.
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+
+import argparse
+import logging
+import sys
+import time
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.data.load import BASE_CONFIG_PATH
+from src.data.panel import load_panel
+from src.features.build import load_feature_config
+from src.train.run import TRAINABLE_MODELS, train_and_evaluate
+from src.utils.config import load_config, parse_override
+from src.utils.runinfo import require_clean_worktree
+
+PERIOD = "val"
+SHOWN_COLUMNS = [
+    "h",
+    "mae",
+    "rmse",
+    "wape",
+    "mase",
+    "gain_vs_naive",
+    "gain_vs_best_naive",
+]
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--model", required=True, choices=TRAINABLE_MODELS)
+    parser.add_argument(
+        "--group", default=None, help="feature group (default: active_group)"
+    )
+    parser.add_argument(
+        "--set",
+        dest="overrides",
+        action="append",
+        default=[],
+        metavar="SECTION.KEY=VALUE",
+        help="replace one model setting, e.g. model.hidden_size=32 (repeatable)",
+    )
+    parser.add_argument(
+        "--run-name", default=None, help="name of the run (default: {model}_{group})"
+    )
+    parser.add_argument(
+        "--results-dir",
+        default=None,
+        help="results root for this run, relative to the project (default: paths.results)",
+    )
+    parser.add_argument(
+        "--official",
+        action="store_true",
+        help="refuse to run unless the source paths are committed (reported runs)",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="seed of a stability run (default: the base seed, plain run name)",
+    )
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    if args.official:
+        require_clean_worktree()
+    logging.basicConfig(
+        level=logging.INFO, format="%(levelname)s %(name)s: %(message)s"
+    )
+    config = load_config(BASE_CONFIG_PATH)
+    feature_config = load_feature_config()
+    group = args.group or feature_config["active_group"]
+    if group not in feature_config["groups"]:
+        raise SystemExit(f"Unknown feature group '{group}'.")
+
+    start = time.perf_counter()
+    panel = load_panel(config)
+    outcome = train_and_evaluate(
+        args.model,
+        group,
+        config,
+        feature_config,
+        panel,
+        seed=args.seed,
+        period=PERIOD,
+        overrides=dict(parse_override(text) for text in args.overrides),
+        run_name=args.run_name,
+        results_dir=PROJECT_ROOT / args.results_dir if args.results_dir else None,
+    )
+    summary = outcome.summary
+
+    print(f"\n{outcome.run_name} on {PERIOD}")
+    print(
+        outcome.backtest.metrics[SHOWN_COLUMNS].to_string(
+            index=False, float_format="%.4f"
+        )
+    )
+    print(
+        f"\nParameters: {summary['n_parameters']:,} | device: {summary['device']} | "
+        f"epochs: {summary['epochs']} (best {summary['best_epoch']}, "
+        f"val WAPE {summary['best_val_wape']:.4f}) | "
+        f"training {summary['training_seconds']:.1f} s | "
+        f"total {time.perf_counter() - start:.1f} s"
+    )
+
+
+if __name__ == "__main__":
+    main()

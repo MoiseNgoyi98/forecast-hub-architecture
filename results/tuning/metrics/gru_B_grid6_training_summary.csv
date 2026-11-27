@@ -1,0 +1,2 @@
+run_name,group,n_parameters,device,epochs,best_epoch,best_val_wape,seconds_per_epoch,training_seconds
+gru_B_grid6,B,73961,mps,8,2,0.11319756723194277,10.798322874994483,86.41658362490125

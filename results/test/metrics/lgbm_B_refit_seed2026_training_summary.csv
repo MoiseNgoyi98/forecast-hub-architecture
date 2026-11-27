@@ -1,0 +1,2 @@
+run_name,group,n_parameters,device,epochs,best_epoch,best_val_wape,seconds_per_epoch,training_seconds,train_rows
+lgbm_B_refit_seed2026,B,50274,cpu,798,798,,0.02191224780702791,17.48597375000827,1200000

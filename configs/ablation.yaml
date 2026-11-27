@@ -1,0 +1,28 @@
+# Pre-registered feature ablation on the validation origins (docs/protocol.md,
+# "Ablation"). Models keep their frozen settings (configs/final/{model}.yaml);
+# nothing is re-tuned per variant. Seeds: stability_seeds of configs/base.yaml.
+
+# Feature variants (configs/features.yaml) trained for each model.
+runs:
+  gru: [A, A_promo, A_hol, B, B_oil, B_trans, C, B_no_promo_flag, B_national_hol]
+  lgbm: [A, B, C]
+
+# Selection score: mean validation WAPE over these horizons (days).
+score_horizons: [7, 14, 28]
+# Deltas of every variant are reported against these groups.
+reference_groups: [A, B]
+# The final feature set unless a variant beats it by more than
+# margin_factor x the larger of the two seed standard deviations.
+final_group: B
+margin_factor: 2
+# The rule is applied to this model, the only one run on every variant.
+decision_model: gru
+
+# Descriptive slices (no decision): WAPE by promotion day, holiday-or-event day
+# and family, at these horizons (days).
+slices:
+  model: gru
+  variants: [A, B, C]
+  horizons: [7, 28]
+# Groups drawn in the WAPE-by-horizon figure (h = 1 ... 28).
+horizon_curves: [A, B, C]

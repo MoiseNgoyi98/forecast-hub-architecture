@@ -1,0 +1,10 @@
+flowchart LR
+    train["Train<br/>2013-01-02 to 2016-03-31<br/>fit models, scalers, encoders"] --> val["Validation<br/>2016-04-01 to 2016-12-31<br/>248 daily origins"]
+    val --> test["Test, locked<br/>2017-01-01 to 2017-08-15<br/>200 daily origins"]
+
+    classDef trainNode fill:#dbe9f6,stroke:#2b5d8a,color:#222
+    classDef valNode fill:#fff4d6,stroke:#b8860b,color:#222
+    classDef lockedNode fill:#fde2e2,stroke:#b22222,color:#222,stroke-width:2px
+    class train trainNode
+    class val valNode
+    class test lockedNode

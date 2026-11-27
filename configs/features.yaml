@@ -1,0 +1,88 @@
+# Feature groups of the covariate ablation (A -> B -> C).
+#
+# Groups list feature column names only. Whether a column may enter the
+# future window is NOT decided here: it follows from its availability in
+# src/data/schema.py or in the derived-feature registry of src/features/build.py.
+
+# Same weekday one year earlier; a closed source day steps back one more week
+# (as in the seasonal-naive baseline).
+lag_days: 364
+lag_fallback_step_days: 7
+
+# Period of each cyclic calendar feature, encoded as sin/cos(2 pi value / period).
+cyclic_periods:
+  day_of_week: 7
+  month: 12
+  day_of_month: 31
+  week_of_year: 53
+
+static: [store_nbr, family, type, cluster]
+
+groups:
+  A:
+    # Sales history and calendar.
+    features:
+      - sales_scaled
+      - sales_lag364
+      - day_of_week_sin
+      - day_of_week_cos
+      - month_sin
+      - month_cos
+      - day_of_month_sin
+      - day_of_month_cos
+      - week_of_year_sin
+      - week_of_year_cos
+      - is_payday
+      - is_closed_calendar
+  B:
+    # A + holidays and promotions (known in advance). holiday_regional is left out:
+    # it is 0 on every day for the selected stores (no store in a regional-holiday state).
+    extends: A
+    features:
+      - holiday_national
+      - holiday_local
+      - is_holiday_any
+      - is_event
+      - is_work_day
+      - onpromotion_scaled
+      - promo_recorded
+  C:
+    # B + oil and transactions (past only, D6).
+    extends: B
+    features:
+      - oil_price_scaled
+      - transactions_scaled
+      - transactions_missing
+
+  # One-variable ablation variants (docs/protocol.md, "Ablation"). A, B and C above
+  # are frozen; each variant adds or removes one family of covariates. `remove`
+  # may only name features inherited through `extends`.
+  A_promo:
+    # A + promotions.
+    extends: A
+    features: [onpromotion_scaled, promo_recorded]
+  A_hol:
+    # A + holidays and events.
+    extends: A
+    features: [holiday_national, holiday_local, is_holiday_any, is_event, is_work_day]
+  B_oil:
+    # B + oil price (past only).
+    extends: B
+    features: [oil_price_scaled]
+  B_trans:
+    # B + store transactions and their missing-value indicator (past only).
+    extends: B
+    features: [transactions_scaled, transactions_missing]
+  B_no_promo_flag:
+    # B without the flag separating "promotions not recorded" (before 2014-04-01)
+    # from "no promotion": measures the effect of the promotion missingness.
+    extends: B
+    remove: [promo_recorded]
+  B_national_hol:
+    # B with national day-off holidays only. is_holiday_any is removed too: it is
+    # the union of the national, regional and local day-off flags, so it would
+    # carry the local holidays back in. Measures the effect of the holiday join scope.
+    extends: B
+    remove: [holiday_local, is_holiday_any]
+
+active_group: B

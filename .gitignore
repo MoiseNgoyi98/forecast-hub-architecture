@@ -1,0 +1,15 @@
+data/raw/*
+data/processed/*
+models/*.pt
+results/**/predictions/*.csv
+.venv/
+__pycache__/
+.DS_Store
+~$*
+/models/
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+.coverage
+coverage.xml
+htmlcov/

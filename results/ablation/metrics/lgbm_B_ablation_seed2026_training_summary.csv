@@ -1,0 +1,2 @@
+run_name,group,n_parameters,device,epochs,best_epoch,best_val_wape,seconds_per_epoch,training_seconds,train_rows
+lgbm_B_ablation_seed2026,B,50274,cpu,898,798,0.11549709716277352,0.05354640525164195,48.08467191597447,1008000

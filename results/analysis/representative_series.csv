@@ -1,0 +1,5 @@
+role,store_nbr,family,statistic,value
+highest_volume,44,GROCERY I,total_sales,10890419.0
+lowest_volume,37,DELI,total_sales,166447.15625
+most_promotion_days,3,GROCERY I,promotion_days,680.0
+most_irregular,46,BREAD/BAKERY,sales_cv,0.43132349848747253

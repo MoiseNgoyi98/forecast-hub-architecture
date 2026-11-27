@@ -1,0 +1,2 @@
+run_name,group,n_parameters,device,epochs,best_epoch,best_val_wape,seconds_per_epoch,training_seconds
+gru_A_hol_ablation_seed2026,A_hol,10761,mps,17,11,0.11443630338033736,4.320147659383057,73.45898075005971

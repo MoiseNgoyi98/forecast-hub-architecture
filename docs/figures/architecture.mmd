@@ -1,0 +1,14 @@
+flowchart LR
+    past["<b>Past window</b><br/>56 days up to the origin<br/>sales, seasonal lag,<br/>known covariates"] --> encoder["<b>Encoder</b><br/>GRU: 1 layer, hidden 32<br/>or Transformer: 1 layer"]
+    encoder --> summary(["Summary<br/>vector"])
+    summary --> decoder["<b>Shared decoder</b><br/>one MLP, same weights<br/>for every forecast day"]
+    future["<b>Known covariates</b><br/>of each forecast day:<br/>calendar, holidays,<br/>promotions"] --> decoder
+    static["<b>Static embeddings</b><br/>store, family,<br/>type, cluster"] --> decoder
+    decoder --> out["<b>28 daily outputs</b><br/>in one pass, scored at<br/>h = 7, 14, 28 days"]
+
+    classDef inputNode fill:#dbe9f6,stroke:#2b5d8a,color:#222
+    classDef netNode fill:#fde7d9,stroke:#D55E00,color:#222
+    classDef outNode fill:#e3f4ec,stroke:#009E73,color:#222
+    class past,future,static inputNode
+    class encoder,summary,decoder netNode
+    class out outNode

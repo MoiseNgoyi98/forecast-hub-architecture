@@ -1,0 +1,2 @@
+run_name,group,n_parameters,device,epochs,best_epoch,best_val_wape,seconds_per_epoch,training_seconds
+gru_B_trans_ablation_seed2026,B_trans,11273,mps,13,7,0.11496989611223242,4.3366843590763615,56.3853897920344

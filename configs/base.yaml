@@ -1,0 +1,85 @@
+paths:
+  raw: data/raw
+  processed: data/processed
+  results: results
+  models: models
+
+seed: 42
+stability_seeds: [42, 123, 2026]
+horizons: [7, 14, 28]
+lookback: 56
+output_length: 28
+
+periods:
+  train: [2013-01-01, 2016-03-31]
+  val: [2016-04-01, 2016-12-31]
+  test: [2017-01-01, 2017-08-15]
+
+# Daily origins: every horizon is scored on every weekday, and val and test
+# results are comparable (a 7-day step puts all origins on one weekday).
+origin_step_days: 1
+allow_test: false
+
+evaluation:
+  # Model whose WAPE is the reference of gain_vs_naive in every metrics table.
+  baseline_model: naive_lag7
+  # gain_vs_best_naive uses the lowest WAPE among these baselines at each horizon.
+  naive_models: [naive_lag7, naive_lag364]
+  # Season of the in-sample naive forecast that scales MASE (same weekday).
+  mase_lag: 7
+
+baselines:
+  # Seasonal-naive seasons in days: last week, and the same weekday 52 weeks earlier.
+  seasons: [7, 364]
+  # SeasonalMean: weeks averaged for each weekday (a stronger simple comparison,
+  # not a reference for the gains).
+  mean_weeks: 4
+
+audit:
+  # A whole-store zero stretch longer than 14 days counts as a temporary closure.
+  closure_min_days: 15
+  # Families whose zero share (after store opening) exceeds this are "almost always zero".
+  mostly_zero_threshold: 0.9
+  # January 1 counts as "near-zero" when its total is below this share of the median day.
+  near_zero_day_ratio: 0.05
+  # A month whose mean daily family sales fall below this share of the family's
+  # reference month is flagged as a recording gap or level shift.
+  level_drop_ratio: 0.6
+  # Reference level = this quantile of the family's monthly levels (the median
+  # fails when more than half of the months are under-recorded).
+  level_reference_quantile: 0.75
+
+subset:
+  n_families: 5
+  n_stores: 10
+  # Families must have fewer zero days than this share, after store opening (D1).
+  max_family_zero_share: 0.05
+  # At most this many selected stores per city (D2).
+  max_stores_per_city: 5
+
+panel:
+  # D4: 2013-01-01 is a closed day and has no oil price; starting one day later
+  # avoids filling oil with a later value. The end is the last date of train.csv.
+  start: 2013-01-02
+  end: 2017-08-15
+  # D3: month-day pairs on which every store is closed.
+  closed_days: ["12-25", "01-01"]
+  # D5: onpromotion is recorded from this date on.
+  promo_recorded_from: 2014-04-01
+  # Public-sector wages are paid on this day and on the last day of the month.
+  payday_day_of_month: 15
+  # Ends on the date of the last 'Terremoto Manabi+30' row in holidays_events.csv.
+  earthquake_period: [2016-04-16, 2016-05-16]
+  # D7: holiday types that are days off (when transferred is False).
+  day_off_types: [Holiday, Transfer, Additional, Bridge]
+  event_types: [Event]
+  # Events that could not be known in advance (the 2016 Manabi earthquake rows).
+  # They are never known_future, so they are left out of is_event.
+  unforeseeable_event_prefixes: [Terremoto]
+  work_day_types: [Work Day]
+  example_series: {store_nbr: 44, family: GROCERY I}
+
+figures:
+  dpi: 150
+  # Smoothing window of the trend line in the total-sales figure.
+  rolling_mean_days: 28

@@ -1,0 +1,2 @@
+run_name,group,n_parameters,device,epochs,best_epoch,best_val_wape,seconds_per_epoch,training_seconds
+gru_B_oil_ablation_seed42,B_oil,11177,mps,18,12,0.11624821447586452,4.3267957477235335,77.89571341709234

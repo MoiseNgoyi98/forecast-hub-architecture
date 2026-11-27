@@ -1,0 +1,2 @@
+run_name,group,n_parameters,device,epochs,best_epoch,best_val_wape,seconds_per_epoch,training_seconds
+transformer_B_grid6,B,214633,mps,14,8,0.11620595329598939,10.761511547540847,150.68551095901057

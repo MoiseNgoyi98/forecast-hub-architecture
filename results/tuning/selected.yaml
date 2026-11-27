@@ -1,0 +1,21 @@
+gru:
+  run_name: gru_B_grid1
+  overrides:
+    model.hidden_size: 32
+    training.learning_rate: 0.001
+  selection_score: 0.111665
+  n_parameters: 11081
+transformer:
+  run_name: transformer_B_grid5
+  overrides:
+    model.d_model: 128
+    model.num_layers: 1
+  selection_score: 0.111354
+  n_parameters: 115049
+lgbm:
+  run_name: lgbm_B_grid3
+  overrides:
+    model.params.num_leaves: 63
+    model.params.learning_rate: 0.03
+  selection_score: 0.112944
+  n_parameters: 89838

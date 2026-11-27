@@ -1,0 +1,26 @@
+# Pre-registered tuning protocol (docs/protocol.md, "Model selection").
+# Every model gets the same budget: 6 configurations, seed 42, feature group B,
+# the base lookback. Keys are dotted paths into configs/models/{model}.yaml;
+# settings not listed keep their values.
+
+group: B
+seed: 42
+# Configurations whose selection scores differ by less than this are tied;
+# the smaller model wins.
+tie_tolerance: 0.001
+# Selection score: mean validation WAPE over these horizons (days).
+selection_horizons: [7, 14, 28]
+# Main deep learning model among these two (the first one wins a tie within the
+# larger seed standard deviation: simpler, fewer parameters).
+main_model_candidates: [gru, transformer]
+
+grids:
+  gru:
+    model.hidden_size: [32, 64, 128]
+    training.learning_rate: [1.0e-3, 3.0e-3]
+  transformer:
+    model.d_model: [32, 64, 128]
+    model.num_layers: [1, 2]
+  lgbm:
+    model.params.num_leaves: [31, 63, 127]
+    model.params.learning_rate: [0.03, 0.1]

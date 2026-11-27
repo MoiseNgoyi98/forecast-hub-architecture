@@ -1,0 +1,2 @@
+run_name,group,n_parameters,device,epochs,best_epoch,best_val_wape,seconds_per_epoch,training_seconds
+transformer_B_seed2026,B,115049,mps,18,12,0.11148032608414479,4.93074362739248,88.76516737486236
