@@ -13,6 +13,7 @@ from typing import Any
 from src.domain.ports import (
     ConfigSource,
     ModelFactory,
+    ModelStore,
     PanelSource,
     ResultStore,
     RunRegistry,
@@ -53,3 +54,14 @@ def config_source() -> ConfigSource:
 def model_factory(results_dir: Path | None = None) -> ModelFactory:
     """Models registered by name; they write their training files under ``results_dir``."""
     return RegistryModelFactory(results_dir)
+
+
+def model_store(config: dict[str, Any], device: str = "cpu") -> ModelStore:
+    """The trained networks of ``paths.models``, restored on ``device``.
+
+    PyTorch is imported here, when a store is asked for: the composition root
+    is also used by LightGBM runs, which must never load PyTorch's OpenMP runtime.
+    """
+    from src.infrastructure.torch.model_store import TorchModelStore
+
+    return TorchModelStore(PROJECT_ROOT / config["paths"]["models"], device)

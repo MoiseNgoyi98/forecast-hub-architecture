@@ -11,8 +11,9 @@ two OpenMP runtimes crash in one process, see tests/lgbm_worker.py):
 
     python -m tests.golden_master lgbm OUTPUT_DIR [--fits N]
 
-This module never imports PyTorch; the saved networks are restored by
-tests/golden_neural.py.
+This module imports PyTorch only when a saved network is restored
+(:func:`restored_network`, through the model store of
+src/infrastructure/torch/model_store.py).
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ from src.domain.evaluation import (
     check_forecast,
     cut_inputs,
 )
-from src.domain.forecaster import Forecaster
+from src.domain.forecaster import Forecaster, PretrainedForecaster
 from src.domain.metrics import validate_predictions
 from src.domain.periods import evaluation_origins, slice_period
 from src.infrastructure.config import load_config, load_feature_config
@@ -75,6 +76,20 @@ def golden_origins(config: dict[str, Any]) -> pd.DatetimeIndex:
     origins = evaluation_origins(PERIOD, config)
     positions = np.linspace(0, len(origins) - 1, N_ORIGINS).round().astype(int)
     return origins[positions]
+
+
+def saved_network_exists(run_name: str, config: dict[str, Any]) -> bool:
+    return (PROJECT_ROOT / config["paths"]["models"] / run_name / "best.pt").exists()
+
+
+def restored_network(run_name: str, config: dict[str, Any]) -> Forecaster:
+    """A saved network of models/, on the CPU, scored as it is (no refit)."""
+    # Imported here: this module also runs LightGBM, which must not share a
+    # process with PyTorch.
+    from src.infrastructure.torch.model_store import TorchModelStore
+
+    store = TorchModelStore(PROJECT_ROOT / config["paths"]["models"], device="cpu")
+    return PretrainedForecaster(store.load(run_name))
 
 
 def fixture_path(run_name: str) -> Path:
@@ -251,8 +266,6 @@ def save_fixture(predictions: pd.DataFrame, run_name: str, overwrite: bool) -> N
 
 def write_fixtures(overwrite: bool) -> None:
     """Record the golden forecasts of every baseline, saved network and LightGBM."""
-    from tests.golden_neural import MODELS_DIR, load_saved_run
-
     config = base_config()
     panel = load_panel(config)
     origins = golden_origins(config)
@@ -262,7 +275,7 @@ def write_fixtures(overwrite: bool) -> None:
             forecast_at_origins(model, panel, origins, config), name, overwrite
         )
     for run_name in NEURAL_RUNS:
-        model = load_saved_run(MODELS_DIR / run_name)
+        model = restored_network(run_name, config)
         save_fixture(
             forecast_at_origins(model, panel, origins, config), run_name, overwrite
         )

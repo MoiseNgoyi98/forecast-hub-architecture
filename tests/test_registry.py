@@ -52,9 +52,13 @@ def test_the_factory_rejects_an_unknown_model() -> None:
 
 
 def test_registering_the_models_loads_no_framework() -> None:
-    """Builders import PyTorch or LightGBM only when they are called (one OpenMP runtime per process)."""
+    """Builders and the composition root import PyTorch or LightGBM only when used.
+
+    One OpenMP runtime per process: a LightGBM run imports both modules.
+    """
     code = (
         "import sys; import src.infrastructure.model_factory; "
+        "import src.interfaces.composition; "
         "print('torch' in sys.modules, 'lightgbm' in sys.modules)"
     )
     output = subprocess.run(

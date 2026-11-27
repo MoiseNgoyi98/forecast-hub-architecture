@@ -39,7 +39,9 @@ change.
    This replaces a check on stored predictions, which do not exist.
 3. **Saved networks restored, not retrained.** A test helper rebuilds a
    `NeuralForecaster` from `config.yaml`, the scalers and `best.pt`; its
-   configuration hash must equal the one in the run registry.
+   configuration hash must equal the one in the run registry. (Since the
+   model store, ADR 0005, the networks are restored through
+   `TorchModelStore` and wrapped in `PretrainedForecaster`.)
 4. **CPU only, exact comparison.** Networks run on the CPU, where repeated
    runs are bit-identical; forecasts are compared exactly. The stored neural
    scores come from MPS: float32 kernels differ by up to 1.8e-7 relative per

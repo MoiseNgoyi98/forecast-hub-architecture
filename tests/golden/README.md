@@ -51,7 +51,8 @@ Python 3.11.17, torch 2.15.0, lightgbm 4.7.0, numpy 2.4.6, pandas 3.1.1
   `check_forecast`, `attach_actuals` and `validate_predictions`, exactly as
   in `run_backtest`, without writing result files.
 - Saved networks are restored from `config.yaml`, the fitted scalers and
-  `best.pt` (`tests/golden_neural.py`) and run on the CPU. They were trained
+  `best.pt` through the model store (`src/infrastructure/torch/model_store.py`)
+  and run on the CPU. They were trained
   on the MPS GPU; on the CPU, repeated runs are bit-identical.
 - The final refit `gru_B_refit_seed42` was fitted on train + val, so its
   forecasts at validation origins are in-sample. They are a regression

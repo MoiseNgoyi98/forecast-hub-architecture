@@ -106,3 +106,19 @@ class ModelFactory(ABC):
         Raises:
             ValueError: if no model of that name is registered.
         """
+
+
+class ModelStore(ABC):
+    """Trained models kept between runs, restored ready to forecast."""
+
+    @abstractmethod
+    def run_names(self) -> list[str]:
+        """Names of the stored runs."""
+
+    @abstractmethod
+    def load(self, run_name: str) -> Forecaster:
+        """The trained forecaster of ``run_name``, ready to predict.
+
+        Raises:
+            FileNotFoundError: if no run of that name is stored.
+        """

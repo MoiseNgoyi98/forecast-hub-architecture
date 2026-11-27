@@ -50,3 +50,30 @@ class Forecaster(ABC):
             One row per (store_nbr, family, h) with h = 1 ... output_length and
             the columns of ``FORECAST_COLUMNS``.
         """
+
+
+class PretrainedForecaster(Forecaster):
+    """A forecaster that is already trained (e.g. restored from a model store).
+
+    ``fit`` does nothing, so the harness can score a stored model as it is,
+    without retraining it; every other call goes to the trained forecaster.
+    """
+
+    def __init__(self, trained: Forecaster) -> None:
+        self.trained = trained
+        self.name = trained.name
+
+    def run_info(self) -> dict[str, Any]:
+        return self.trained.run_info()
+
+    def fit(self, train_panel: pd.DataFrame, config: dict[str, Any]) -> None:
+        """Nothing to fit: the model is already trained."""
+
+    def predict(
+        self,
+        past: pd.DataFrame,
+        future_known: pd.DataFrame,
+        origin: pd.Timestamp,
+        config: dict[str, Any],
+    ) -> pd.DataFrame:
+        return self.trained.predict(past, future_known, origin, config)

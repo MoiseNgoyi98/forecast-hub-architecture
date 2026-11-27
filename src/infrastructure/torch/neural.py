@@ -16,7 +16,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import torch
-import yaml
 from torch import nn
 
 from src.domain.configuration import config_hash
@@ -29,11 +28,11 @@ from src.domain.features import (
 from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
 from src.domain.periods import evaluation_origins, training_origins
 from src.domain.windows import SeriesArrays
-from src.infrastructure.feature_store import save_pipeline
 from src.infrastructure.paths import PROJECT_ROOT
 from src.infrastructure.torch.dataset import WindowDataset
 from src.infrastructure.torch.dims import ModelDims
 from src.infrastructure.torch.gru import build_gru
+from src.infrastructure.torch.run_files import RunFiles, save_settings
 from src.infrastructure.torch.seed import set_seed
 from src.infrastructure.torch.trainer import (
     TrainingResult,
@@ -135,20 +134,20 @@ class NeuralForecaster(Forecaster):
 
         models_dir = self.models_dir or PROJECT_ROOT / config["paths"]["models"]
         results_dir = self.results_dir or PROJECT_ROOT / config["paths"]["results"]
-        run_dir = models_dir / self.name
+        files = RunFiles(models_dir / self.name)
         self.training = train_model(
             self.network,
             train_set,
             self.settings,
             seed=config["seed"],
             evaluate=evaluate,
-            checkpoint_path=run_dir / "best.pt",
+            checkpoint_path=files.checkpoint,
             log_path=results_dir / "metrics" / f"{self.name}_training_log.csv",
             figure_path=results_dir / "figures" / f"loss_{self.name}.png",
             figure_dpi=config["figures"]["dpi"],
             label=model_name,
         )
-        self._save_run(run_dir, config)
+        self._save_run(files, config)
         self._write_summary(
             results_dir / "metrics" / f"{self.name}_training_summary.csv"
         )
@@ -186,7 +185,7 @@ class NeuralForecaster(Forecaster):
         path.parent.mkdir(parents=True, exist_ok=True)
         summary.to_csv(path, index=False)
 
-    def _save_run(self, run_dir: Path, config: dict[str, Any]) -> None:
+    def _save_run(self, files: RunFiles, config: dict[str, Any]) -> None:
         """Config copy and fitted scalers next to the checkpoint."""
         run_config = {
             "run_name": self.name,
@@ -197,11 +196,7 @@ class NeuralForecaster(Forecaster):
         }
         # The registry hash covers model and feature settings, not only the base config.
         self.config_hash = config_hash(run_config)
-        run_dir.mkdir(parents=True, exist_ok=True)
-        (run_dir / "config.yaml").write_text(
-            yaml.safe_dump(run_config, sort_keys=False)
-        )
-        save_pipeline(self.pipeline, run_dir / "scalers")
+        save_settings(files, run_config, self.pipeline)
 
     @torch.no_grad()
     def predict(

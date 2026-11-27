@@ -87,3 +87,20 @@ The composition root adds `panel_source()` and `config_source()`.
 Application -> infrastructure dependencies: 6 -> 4 (the model factory and
 the model configuration readers, removed by the factory registry and the
 experiment builder).
+
+## Extension: model store
+
+`ModelStore` (`run_names()`, `load(run_name)`) gives the use cases trained
+models ready to forecast. Adapter `TorchModelStore(root, device)` in
+`src/infrastructure/torch/model_store.py` restores a network from the three
+files of a run, whose layout is defined once in
+`src/infrastructure/torch/run_files.py` (the neural adapter writes them
+through it). `PretrainedForecaster` (domain) wraps a restored model so that
+the harness scores it without refitting. The composition root's
+`model_store(config)` imports PyTorch only when it is called, since LightGBM
+runs use the same composition root.
+
+The restore code was a test helper (`tests/golden_neural.py`) and is now the
+store; the golden master restores the saved networks through it, with the
+same forecasts (exact). The weights of the training loop's checkpoint are
+still written by the loop itself; the checkpoint observer takes that over.

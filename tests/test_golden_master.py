@@ -36,6 +36,8 @@ from tests.golden_master import (
     golden_origins,
     lightgbm_in_subprocess,
     read_fixture,
+    restored_network,
+    saved_network_exists,
     score_differences,
     score_period,
 )
@@ -62,12 +64,10 @@ def origins() -> pd.DatetimeIndex:
 
 
 def saved_run(run_name: str):
-    """A saved network, or a skip when models/ is not available."""
-    golden_neural = pytest.importorskip("tests.golden_neural")
-    run_dir = golden_neural.MODELS_DIR / run_name
-    if not (run_dir / "best.pt").exists():
-        pytest.skip(f"no saved model in {run_dir}")
-    return golden_neural.load_saved_run(run_dir)
+    """A saved network restored through the model store, or a skip without models/."""
+    if not saved_network_exists(run_name, CONFIG):
+        pytest.skip(f"no saved model '{run_name}' in models/")
+    return restored_network(run_name, CONFIG)
 
 
 def test_golden_origins_are_fixed(origins) -> None:
@@ -99,7 +99,7 @@ def test_saved_networks_are_the_registered_runs(run_name) -> None:
         PROJECT_ROOT / CONFIG["paths"]["results"] / "runs" / "runs.csv"
     )
     registered = set(registry.loc[registry["run_name"] == run_name, "config_hash"])
-    assert saved_run(run_name).config_hash in registered
+    assert saved_run(run_name).run_info()["config_hash"] in registered
 
 
 @pytest.mark.parametrize("name", BASELINES)
