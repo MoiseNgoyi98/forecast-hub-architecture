@@ -5,8 +5,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from src.domain.features import FeaturePipeline
 from src.domain.periods import get_periods
-from src.features.build import FeaturePipeline, load_feature_config
+from src.infrastructure.config import load_feature_config
 from tests.synthetic import SYNTHETIC_CONFIG, make_synthetic_panel
 
 FEATURE_CONFIG = load_feature_config()

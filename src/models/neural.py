@@ -21,15 +21,16 @@ from torch import nn
 
 from src.data.dataset import WindowDataset
 from src.domain.configuration import config_hash
-from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
-from src.domain.periods import evaluation_origins, training_origins
-from src.domain.windows import SeriesArrays
-from src.features.build import (
+from src.domain.features import (
     FeaturePipeline,
     arrays_for_group,
     arrays_from_frames,
     max_lag_days,
 )
+from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
+from src.domain.periods import evaluation_origins, training_origins
+from src.domain.windows import SeriesArrays
+from src.infrastructure.feature_store import save_pipeline
 from src.infrastructure.paths import PROJECT_ROOT
 from src.infrastructure.torch.dims import ModelDims
 from src.models.gru import build_gru
@@ -200,7 +201,7 @@ class NeuralForecaster(Forecaster):
         (run_dir / "config.yaml").write_text(
             yaml.safe_dump(run_config, sort_keys=False)
         )
-        self.pipeline.save(run_dir / "scalers")
+        save_pipeline(self.pipeline, run_dir / "scalers")
 
     @torch.no_grad()
     def predict(

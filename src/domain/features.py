@@ -8,13 +8,13 @@ Derived columns get an availability in :data:`DERIVED_SPECS`, raw columns keep
 the one of src/domain/schema.py. Whether a feature may enter the future window
 follows from that availability only (:func:`can_enter_future`), never from a
 list in the model code.
+
+Saving and loading a fitted pipeline is done by src/infrastructure/feature_store.py.
 """
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -23,10 +23,7 @@ import pandas as pd
 from src.domain.periods import get_periods
 from src.domain.schema import CLOSED_FLAG, PANEL_COLUMNS
 from src.domain.windows import SeriesArrays, build_series_arrays
-from src.infrastructure.config import load_config
-from src.infrastructure.paths import PROJECT_ROOT
 
-FEATURES_CONFIG_PATH = PROJECT_ROOT / "configs" / "features.yaml"
 SERIES_KEYS = ["store_nbr", "family"]
 TARGET_FEATURE = "sales_scaled"
 # A lagged copy of the target: usable after the origin only if its lag is at
@@ -41,11 +38,6 @@ class DerivedSpec:
     availability: str
     source: str
     min_lag_days: int = 0
-
-
-def load_feature_config(path: Path = FEATURES_CONFIG_PATH) -> dict[str, Any]:
-    """Feature groups and feature settings (configs/features.yaml)."""
-    return load_config(path)
 
 
 def lag_feature_name(feature_config: dict[str, Any]) -> str:
@@ -423,43 +415,6 @@ class FeaturePipeline:
             lookup, on=["source_date", *SERIES_KEYS], how="left", validate="many_to_one"
         )
         return merged["lag_value"].to_numpy()
-
-    def save(self, directory: Path) -> None:
-        """Write the fitted parameters as JSON, so a model can be scored without refitting."""
-        directory.mkdir(parents=True, exist_ok=True)
-        fit_end = str(self.fit_end.date())
-        files = {
-            "target_scaler.json": {"fit_end": fit_end, "series": self.target.to_dict()},
-            "covariate_scaler.json": {"fit_end": fit_end, **self.covariates.stats},
-            "category_encoder.json": {"fit_end": fit_end, **self.categories.mapping},
-        }
-        for name, content in files.items():
-            (directory / name).write_text(
-                json.dumps(content, indent=2) + "\n", encoding="utf-8"
-            )
-
-    @classmethod
-    def load(cls, directory: Path, feature_config: dict[str, Any]) -> FeaturePipeline:
-        """Rebuild a fitted pipeline from the files written by ``save``."""
-
-        def read(name: str) -> dict[str, Any]:
-            return json.loads((directory / name).read_text(encoding="utf-8"))
-
-        target, covariates, categories = (
-            read("target_scaler.json"),
-            read("covariate_scaler.json"),
-            read("category_encoder.json"),
-        )
-        fit_end = pd.Timestamp(target.pop("fit_end"))
-        covariates.pop("fit_end")
-        categories.pop("fit_end")
-        return cls(
-            feature_config=feature_config,
-            fit_end=fit_end,
-            target=TargetScaler.from_dict(target["series"]),
-            covariates=CovariateScaler(covariates),
-            categories=CategoryEncoder(categories),
-        )
 
 
 def arrays_for_group(

@@ -19,14 +19,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.data.dataset import WindowDataset
+from src.domain.features import FeaturePipeline, arrays_for_group, max_lag_days
 from src.domain.periods import evaluation_origins, get_periods, training_origins
-from src.features.build import (
-    FeaturePipeline,
-    arrays_for_group,
-    load_feature_config,
-    max_lag_days,
-)
-from src.infrastructure.config import load_config
+from src.infrastructure.config import load_config, load_feature_config
+from src.infrastructure.feature_store import save_pipeline
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH
 
@@ -46,7 +42,7 @@ def main() -> None:
     train_end = get_periods(config)["train"][1]
     pipeline = FeaturePipeline.fit(panel, config, feature_config, train_end)
     scaler_dir = PROJECT_ROOT / config["paths"]["models"] / "scalers"
-    pipeline.save(scaler_dir)
+    save_pipeline(pipeline, scaler_dir)
     features = pipeline.transform(panel, horizon)
     print(
         f"Features of {len(features):,} panel rows in {time.perf_counter() - start:.1f} s"

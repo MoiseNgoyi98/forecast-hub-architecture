@@ -1,4 +1,4 @@
-"""YAML configuration files: reading them and parsing override values."""
+"""YAML configuration files: reading them (base, features) and parsing override values."""
 
 from __future__ import annotations
 
@@ -6,6 +6,10 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+from src.infrastructure.paths import PROJECT_ROOT
+
+FEATURES_CONFIG_PATH = PROJECT_ROOT / "configs" / "features.yaml"
 
 
 def load_config(path: str | Path) -> dict[str, Any]:
@@ -32,3 +36,8 @@ def parse_override(text: str) -> tuple[str, Any]:
     if not separator or not path:
         raise ValueError(f"Override must look like 'section.key=value', got '{text}'.")
     return path.strip(), yaml.safe_load(value)
+
+
+def load_feature_config(path: Path = FEATURES_CONFIG_PATH) -> dict[str, Any]:
+    """Feature groups and feature settings (configs/features.yaml)."""
+    return load_config(path)

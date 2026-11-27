@@ -40,8 +40,7 @@ from src.eval.backtest import (
     cut_inputs,
     run_backtest,
 )
-from src.features.build import load_feature_config
-from src.infrastructure.config import load_config
+from src.infrastructure.config import load_config, load_feature_config
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
 from src.train.launch import frozen_overrides

@@ -17,10 +17,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.domain.features import arrays_for_group
 from src.domain.periods import evaluation_origins, get_periods
 from src.domain.schema import columns_with
 from src.eval.backtest import cut_inputs, run_backtest
-from src.features.build import arrays_for_group
 from src.models.lgbm import LightGBMForecaster, all_pairs, window_features
 from tests.feature_fixtures import FEATURE_CONFIG, HORIZON, make_feature_panel
 from tests.synthetic import SYNTHETIC_CONFIG

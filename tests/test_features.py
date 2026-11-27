@@ -1,4 +1,8 @@
-"""Tests for src/features/build.py: scalers, lag feature, feature groups and availability."""
+"""Tests for the feature pipeline (src/domain/features.py) and its file store.
+
+Scalers, lag feature, feature groups and availability; saving and loading a
+fitted pipeline (src/infrastructure/feature_store.py).
+"""
 
 from __future__ import annotations
 
@@ -8,8 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.domain.schema import columns_with
-from src.features.build import (
+from src.domain.features import (
     CategoryEncoder,
     FeaturePipeline,
     TargetScaler,
@@ -21,6 +24,9 @@ from src.features.build import (
     lag_source_dates,
     max_lag_days,
 )
+from src.domain.schema import columns_with
+from src.infrastructure.feature_store import load_pipeline, save_pipeline
+from src.infrastructure.paths import PROJECT_ROOT
 from tests.feature_fixtures import (
     CLOSED_DAYS,
     FEATURE_CONFIG,
@@ -32,6 +38,8 @@ from tests.feature_fixtures import (
 from tests.synthetic import SYNTHETIC_CONFIG
 
 LAG = lag_feature_name(FEATURE_CONFIG)
+# Scalers stored with a trained model (not under version control).
+SAVED_SCALERS = PROJECT_ROOT / "models" / "gru_B" / "scalers"
 PROMO_HOLIDAY_OIL_TRANSACTIONS = {
     "onpromotion_scaled",
     "promo_recorded",
@@ -158,10 +166,22 @@ def test_pipeline_save_and_load(
     features: pd.DataFrame,
     tmp_path: Path,
 ) -> None:
-    pipeline.save(tmp_path)
-    loaded = FeaturePipeline.load(tmp_path, FEATURE_CONFIG)
+    save_pipeline(pipeline, tmp_path)
+    loaded = load_pipeline(tmp_path, FEATURE_CONFIG)
     assert loaded.fit_end == TRAIN_END
     pd.testing.assert_frame_equal(loaded.transform(panel, HORIZON), features)
+
+
+@pytest.mark.skipif(
+    not SAVED_SCALERS.exists(), reason="saved models are not available (models/)"
+)
+def test_saved_scalers_are_rewritten_byte_for_byte(tmp_path: Path) -> None:
+    """Loading and saving a stored pipeline reproduces the files of models/ exactly."""
+    save_pipeline(load_pipeline(SAVED_SCALERS, FEATURE_CONFIG), tmp_path)
+    stored = sorted(SAVED_SCALERS.glob("*.json"))
+    assert len(stored) == 3
+    for path in stored:
+        assert (tmp_path / path.name).read_bytes() == path.read_bytes(), path.name
 
 
 # Lag feature

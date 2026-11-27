@@ -9,8 +9,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from src.domain.features import SERIES_KEYS, group_features
 from src.domain.metrics import wape
-from src.features.build import SERIES_KEYS, group_features
 from src.infrastructure.paths import PROJECT_ROOT
 
 ABLATION_CONFIG_PATH = PROJECT_ROOT / "configs" / "ablation.yaml"

@@ -20,7 +20,8 @@ import torch
 import yaml
 
 from src.domain.configuration import config_hash
-from src.features.build import FeaturePipeline, block_columns
+from src.domain.features import block_columns
+from src.infrastructure.feature_store import load_pipeline
 from src.infrastructure.paths import PROJECT_ROOT
 from src.infrastructure.torch.dims import ModelDims
 from src.models.neural import MODEL_BUILDERS, NeuralForecaster
@@ -54,7 +55,7 @@ def load_saved_run(run_dir: Path) -> SavedNeuralForecaster:
     forecaster = SavedNeuralForecaster(
         model_config, feature_config, group, saved["run_name"]
     )
-    forecaster.pipeline = FeaturePipeline.load(run_dir / "scalers", feature_config)
+    forecaster.pipeline = load_pipeline(run_dir / "scalers", feature_config)
     past, future = block_columns(group, base["output_length"], feature_config)
     dims = ModelDims(
         lookback=base["lookback"],

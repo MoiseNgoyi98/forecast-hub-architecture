@@ -11,7 +11,7 @@ src/domain/schema.py, never decided here (principle P2):
 
 :func:`build_example` works on raw columns and is the reference used by the
 leakage tests. :func:`build_series_arrays` is the fast path for training: it
-turns the model features (src/features/build.py) into one array per block, so
+turns the model features (src/domain/features.py) into one array per block, so
 a window is a slice instead of a pandas selection.
 """
 

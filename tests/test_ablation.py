@@ -22,14 +22,9 @@ from src.analysis.ablation import (
     mean_over_seeds,
     slice_wape,
 )
+from src.domain.features import availability, block_columns, group_features
 from src.domain.schema import columns_with
-from src.features.build import (
-    availability,
-    block_columns,
-    group_features,
-    load_feature_config,
-)
-from src.infrastructure.config import load_config
+from src.infrastructure.config import load_config, load_feature_config
 from src.infrastructure.paths import PROJECT_ROOT
 from src.train import launch
 from src.train.run import run_name_for

@@ -18,8 +18,8 @@ import pytest
 from src.domain.configuration import apply_overrides
 from src.domain.periods import get_periods
 from src.domain.schema import columns_with
-from src.features.build import FeaturePipeline
 from src.infrastructure.config import load_config
+from src.infrastructure.feature_store import load_pipeline
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
 from src.infrastructure.run_registry import append_run, read_registry
 from src.train import refit
@@ -264,7 +264,7 @@ def test_refit_scalers_are_fitted_up_to_the_val_end(refit_runs: dict) -> None:
     scalers = (
         refit_runs["original"]["root"] / "models" / "gru_B_refit_seed0" / "scalers"
     )
-    pipeline = FeaturePipeline.load(scalers, FEATURE_CONFIG)
+    pipeline = load_pipeline(scalers, FEATURE_CONFIG)
     assert pipeline.fit_end == get_periods(SYNTHETIC_CONFIG)["val"][1]
 
 
