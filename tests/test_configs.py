@@ -15,7 +15,7 @@ import pytest
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import PROJECT_ROOT
 from src.infrastructure.torch.dims import ModelDims
-from src.models.neural import MODEL_BUILDERS
+from src.infrastructure.torch.neural import MODEL_BUILDERS
 
 
 def neural_configs(directory: Path) -> list[Path]:

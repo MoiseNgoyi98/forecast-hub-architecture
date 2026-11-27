@@ -1,8 +1,8 @@
 """Figures of the model analysis. Every function saves one PNG and closes it.
 
-Colours follow ``src/analysis/style.py``: each model keeps its colour (and a
-feature group its line style) in every figure; observed sales use
-``ACTUAL_COLOR``.
+Colours follow ``src/infrastructure/plotting/style.py``: each model keeps its
+colour (and a feature group its line style) in every figure; observed sales
+use ``ACTUAL_COLOR``.
 """
 
 from __future__ import annotations
@@ -15,7 +15,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from src.analysis.style import ACTUAL_COLOR, GRID_ALPHA, run_style, style_axes
+from src.infrastructure.plotting.style import (
+    ACTUAL_COLOR,
+    GRID_ALPHA,
+    run_style,
+    style_axes,
+)
 
 SHADE_ALPHA = 0.15
 CLOSED_COLOR = "#7F7F7F"

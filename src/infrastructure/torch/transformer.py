@@ -8,8 +8,12 @@ from typing import Any
 import torch
 from torch import nn
 
+from src.infrastructure.torch.blocks import (
+    StaticEmbeddings,
+    StepDecoder,
+    repeat_over_time,
+)
 from src.infrastructure.torch.dims import ModelDims
-from src.models.blocks import StaticEmbeddings, StepDecoder, repeat_over_time
 
 # Base of the sinusoidal position frequencies (Vaswani et al., 2017).
 POSITION_BASE = 10_000.0

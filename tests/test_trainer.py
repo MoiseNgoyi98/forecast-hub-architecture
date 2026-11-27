@@ -13,19 +13,19 @@ import torch
 from torch.utils.data import DataLoader
 
 from src.application.backtest import run_backtest
-from src.data.dataset import WindowDataset
 from src.domain.features import arrays_for_group, max_lag_days
 from src.domain.periods import evaluation_origins, get_periods, training_origins
+from src.infrastructure.torch.dataset import WindowDataset
 from src.infrastructure.torch.dims import ModelDims
-from src.models.neural import MODEL_BUILDERS, NeuralForecaster
-from src.train.trainer import (
+from src.infrastructure.torch.neural import MODEL_BUILDERS, NeuralForecaster
+from src.infrastructure.torch.seed import set_seed
+from src.infrastructure.torch.trainer import (
     TrainingSettings,
     model_inputs,
     predict_scaled,
     train_model,
     training_step,
 )
-from src.utils.seed import set_seed
 from tests.feature_fixtures import (
     CLOSED_DAYS,
     FEATURE_CONFIG,

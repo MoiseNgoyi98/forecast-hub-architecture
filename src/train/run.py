@@ -67,7 +67,7 @@ def make_forecaster(
             validation_panel,
             results_dir,
         )
-    from src.models.neural import NeuralForecaster
+    from src.infrastructure.torch.neural import NeuralForecaster
 
     return NeuralForecaster(
         model_config,

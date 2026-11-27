@@ -24,8 +24,8 @@ from src.domain.features import block_columns
 from src.infrastructure.feature_store import load_pipeline
 from src.infrastructure.paths import PROJECT_ROOT
 from src.infrastructure.torch.dims import ModelDims
-from src.models.neural import MODEL_BUILDERS, NeuralForecaster
-from src.train.trainer import TrainingResult, count_parameters
+from src.infrastructure.torch.neural import MODEL_BUILDERS, NeuralForecaster
+from src.infrastructure.torch.trainer import TrainingResult, count_parameters
 
 MODELS_DIR = PROJECT_ROOT / "models"
 DEVICE = "cpu"

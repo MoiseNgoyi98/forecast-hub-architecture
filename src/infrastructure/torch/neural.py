@@ -19,7 +19,6 @@ import torch
 import yaml
 from torch import nn
 
-from src.data.dataset import WindowDataset
 from src.domain.configuration import config_hash
 from src.domain.features import (
     FeaturePipeline,
@@ -32,16 +31,17 @@ from src.domain.periods import evaluation_origins, training_origins
 from src.domain.windows import SeriesArrays
 from src.infrastructure.feature_store import save_pipeline
 from src.infrastructure.paths import PROJECT_ROOT
+from src.infrastructure.torch.dataset import WindowDataset
 from src.infrastructure.torch.dims import ModelDims
-from src.models.gru import build_gru
-from src.models.transformer import build_transformer
-from src.train.trainer import (
+from src.infrastructure.torch.gru import build_gru
+from src.infrastructure.torch.seed import set_seed
+from src.infrastructure.torch.trainer import (
     TrainingResult,
     TrainingSettings,
     make_wape_evaluator,
     train_model,
 )
-from src.utils.seed import set_seed
+from src.infrastructure.torch.transformer import build_transformer
 
 MODEL_BUILDERS: dict[str, Callable[[dict[str, Any], ModelDims], nn.Module]] = {
     "gru": build_gru,

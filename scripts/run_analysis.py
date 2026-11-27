@@ -54,7 +54,11 @@ from src.analysis.diagnostics import (
     spaced_origins,
     with_reference_flag,
 )
-from src.analysis.figures import (
+from src.analysis.holdout import mark_undefined
+from src.domain.periods import get_periods
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
+from src.infrastructure.plotting.figures import (
     plot_acf,
     plot_failure_cases,
     plot_fan,
@@ -64,10 +68,6 @@ from src.analysis.figures import (
     plot_lines,
     plot_series_by_horizon,
 )
-from src.analysis.holdout import mark_undefined
-from src.domain.periods import get_periods
-from src.infrastructure.config import load_config
-from src.infrastructure.paths import BASE_CONFIG_PATH
 
 ANALYSIS_CONFIG_PATH = PROJECT_ROOT / "configs" / "analysis.yaml"
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]

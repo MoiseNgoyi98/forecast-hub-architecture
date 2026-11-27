@@ -7,8 +7,12 @@ from typing import Any
 import torch
 from torch import nn
 
+from src.infrastructure.torch.blocks import (
+    StaticEmbeddings,
+    StepDecoder,
+    repeat_over_time,
+)
 from src.infrastructure.torch.dims import ModelDims
-from src.models.blocks import StaticEmbeddings, StepDecoder, repeat_over_time
 
 
 class GRUForecaster(nn.Module):

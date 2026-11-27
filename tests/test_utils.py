@@ -11,7 +11,7 @@ import torch
 
 from src.domain.configuration import apply_overrides, config_hash
 from src.infrastructure.config import load_config, parse_override
-from src.utils.seed import set_seed
+from src.infrastructure.torch.seed import set_seed
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 

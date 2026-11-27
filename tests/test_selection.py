@@ -18,7 +18,7 @@ from src.analysis.selection import (
 from src.domain.configuration import apply_overrides
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import PROJECT_ROOT
-from src.models.neural import MODEL_BUILDERS
+from src.infrastructure.torch.neural import MODEL_BUILDERS
 
 TUNING = load_config(PROJECT_ROOT / "configs" / "tuning.yaml")
 

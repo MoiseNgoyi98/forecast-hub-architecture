@@ -25,12 +25,12 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-from src.analysis.style import model_color, style_axes
-from src.data.dataset import WindowDataset
 from src.domain.features import TargetScaler
 from src.domain.metrics import wape
-from src.utils.device import get_device
-from src.utils.seed import set_seed
+from src.infrastructure.plotting.style import model_color, style_axes
+from src.infrastructure.torch.dataset import WindowDataset
+from src.infrastructure.torch.device import get_device
+from src.infrastructure.torch.seed import set_seed
 
 INPUT_KEYS = ("past_x", "future_x", "static_ids")
 LOG_COLUMNS = ["epoch", "train_loss", "val_wape", "lr", "seconds"]

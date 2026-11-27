@@ -36,9 +36,9 @@ from src.analysis.holdout import (
     val_vs_test,
 )
 from src.analysis.selection import aggregate_over_seeds
-from src.analysis.style import run_style, style_axes
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import BASE_CONFIG_PATH
+from src.infrastructure.plotting.style import run_style, style_axes
 from src.train.refit import TEST_CONFIG_PATH, TEST_PERIOD, evaluation_plan
 
 VAL_PERIOD = "val"

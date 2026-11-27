@@ -18,13 +18,13 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.data.dataset import WindowDataset
 from src.domain.features import FeaturePipeline, arrays_for_group, max_lag_days
 from src.domain.periods import evaluation_origins, get_periods, training_origins
 from src.infrastructure.config import load_config, load_feature_config
 from src.infrastructure.feature_store import save_pipeline
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH
+from src.infrastructure.torch.dataset import WindowDataset
 
 MEGABYTE = 1024**2
 
