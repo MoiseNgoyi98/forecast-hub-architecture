@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 
-from src.data.load import PROJECT_ROOT
+from src.infrastructure.paths import PROJECT_ROOT
 
 SCRIPT_PATH = PROJECT_ROOT / "scripts" / "build_panel.py"
 spec = importlib.util.spec_from_file_location("build_panel", SCRIPT_PATH)

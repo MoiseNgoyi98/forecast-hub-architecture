@@ -16,7 +16,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
 
-from src.data.load import PROJECT_ROOT
+from src.infrastructure.paths import PROJECT_ROOT
 
 SUBSET_CONFIG_PATH = PROJECT_ROOT / "configs" / "subset.yaml"
 # Paths whose content defines a run; an official run requires them committed.

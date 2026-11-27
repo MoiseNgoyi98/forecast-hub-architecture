@@ -18,9 +18,9 @@ from src.eval.backtest import (
     run_backtest,
 )
 from src.eval.metrics import validate_predictions
+from src.infrastructure.run_registry import REGISTRY_COLUMNS
 from src.models.base import FORECAST_COLUMNS, Forecaster
 from src.models.naive import SeasonalNaive
-from src.utils.runinfo import REGISTRY_COLUMNS
 from tests.synthetic import SYNTHETIC_CONFIG, SYNTHETIC_SERIES, make_synthetic_panel
 
 HORIZON = SYNTHETIC_CONFIG["output_length"]

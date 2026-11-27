@@ -14,10 +14,11 @@ from typing import Any
 
 import pandas as pd
 
-from src.data.load import PROJECT_ROOT
+from src.domain.configuration import apply_overrides
 from src.eval.backtest import BacktestResult, run_backtest
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import PROJECT_ROOT
 from src.models.base import Forecaster
-from src.utils.config import apply_overrides, load_config
 
 MODEL_CONFIG_DIR = PROJECT_ROOT / "configs" / "models"
 LIGHTGBM = "lgbm"

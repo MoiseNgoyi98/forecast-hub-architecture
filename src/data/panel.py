@@ -14,8 +14,8 @@ from typing import Any
 
 import pandas as pd
 
-from src.data.load import PROJECT_ROOT
 from src.data.split import get_periods
+from src.infrastructure.paths import PROJECT_ROOT
 
 PANEL_FILE = "panel.parquet"
 

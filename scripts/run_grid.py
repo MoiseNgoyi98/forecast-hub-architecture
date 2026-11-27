@@ -27,7 +27,9 @@ from src.analysis.selection import (
     select_configuration,
     selection_score,
 )
-from src.data.load import BASE_CONFIG_PATH
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
+from src.infrastructure.run_registry import require_clean_worktree
 from src.train.launch import (
     has_results,
     launch_run,
@@ -35,8 +37,6 @@ from src.train.launch import (
     read_summary,
     registered_seconds,
 )
-from src.utils.config import load_config
-from src.utils.runinfo import require_clean_worktree
 
 TUNING_CONFIG_PATH = PROJECT_ROOT / "configs" / "tuning.yaml"
 TUNING_DIR = PROJECT_ROOT / "results" / "tuning"

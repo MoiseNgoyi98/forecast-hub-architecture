@@ -17,8 +17,11 @@ from typing import Any
 
 import pandas as pd
 
-from src.data.load import PROJECT_ROOT
+from src.domain.configuration import apply_overrides
 from src.eval.backtest import BacktestResult, run_backtest
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import PROJECT_ROOT
+from src.infrastructure.run_registry import require_clean_worktree, tags_at_head
 from src.models.base import Forecaster
 from src.models.naive import SeasonalMean, SeasonalNaive
 from src.train.launch import FINAL_CONFIG_DIR, frozen_overrides
@@ -29,8 +32,6 @@ from src.train.run import (
     make_forecaster,
     training_summary,
 )
-from src.utils.config import apply_overrides, load_config
-from src.utils.runinfo import require_clean_worktree, tags_at_head
 
 TEST_CONFIG_PATH = PROJECT_ROOT / "configs" / "test.yaml"
 TEST_PERIOD = "test"

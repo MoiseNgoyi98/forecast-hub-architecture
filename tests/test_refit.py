@@ -15,10 +15,13 @@ from statistics import median
 import pandas as pd
 import pytest
 
-from src.data.load import BASE_CONFIG_PATH, PROJECT_ROOT
 from src.data.schema import columns_with
 from src.data.split import get_periods
+from src.domain.configuration import apply_overrides
 from src.features.build import FeaturePipeline
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
+from src.infrastructure.run_registry import append_run, read_registry
 from src.train import refit
 from src.train.refit import (
     TEST_CONFIG_PATH,
@@ -31,8 +34,6 @@ from src.train.refit import (
     refit_model_config,
     unlocked,
 )
-from src.utils.config import apply_overrides, load_config
-from src.utils.runinfo import append_run, read_registry
 from tests.feature_fixtures import FEATURE_CONFIG, make_feature_panel
 from tests.synthetic import SYNTHETIC_CONFIG
 from tests.test_runinfo import make_repo

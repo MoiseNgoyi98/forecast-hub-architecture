@@ -65,9 +65,9 @@ from src.analysis.figures import (
     plot_series_by_horizon,
 )
 from src.analysis.holdout import mark_undefined
-from src.data.load import BASE_CONFIG_PATH
 from src.data.split import get_periods
-from src.utils.config import load_config
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
 
 ANALYSIS_CONFIG_PATH = PROJECT_ROOT / "configs" / "analysis.yaml"
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]

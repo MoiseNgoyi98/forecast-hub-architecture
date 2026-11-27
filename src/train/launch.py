@@ -14,8 +14,9 @@ from typing import Any
 
 import pandas as pd
 
-from src.data.load import PROJECT_ROOT
-from src.utils.config import apply_overrides, load_config
+from src.domain.configuration import apply_overrides
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import PROJECT_ROOT
 
 TRAIN_SCRIPT = PROJECT_ROOT / "scripts" / "train.py"
 MODEL_CONFIG_DIR = PROJECT_ROOT / "configs" / "models"

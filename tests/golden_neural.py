@@ -19,12 +19,12 @@ import pandas as pd
 import torch
 import yaml
 
-from src.data.load import PROJECT_ROOT
+from src.domain.configuration import config_hash
 from src.features.build import FeaturePipeline, block_columns
+from src.infrastructure.paths import PROJECT_ROOT
 from src.models.base import ModelDims
 from src.models.neural import MODEL_BUILDERS, NeuralForecaster
 from src.train.trainer import TrainingResult, count_parameters
-from src.utils.config import config_hash
 
 MODELS_DIR = PROJECT_ROOT / "models"
 DEVICE = "cpu"

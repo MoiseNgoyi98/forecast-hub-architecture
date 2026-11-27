@@ -15,9 +15,10 @@ from src.analysis.selection import (
     select_configuration,
     selection_score,
 )
-from src.data.load import PROJECT_ROOT
+from src.domain.configuration import apply_overrides
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import PROJECT_ROOT
 from src.models.neural import MODEL_BUILDERS
-from src.utils.config import apply_overrides, load_config
 
 TUNING = load_config(PROJECT_ROOT / "configs" / "tuning.yaml")
 

@@ -15,7 +15,6 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data.load import BASE_CONFIG_PATH
 from src.data.panel import load_panel, panel_path
 from src.data.schema import PANEL_COLUMNS, columns_with
 from src.data.split import (
@@ -26,7 +25,8 @@ from src.data.split import (
     slice_period,
 )
 from src.data.windows import Example, build_example, input_columns
-from src.utils.config import load_config
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
 from tests.synthetic import SYNTHETIC_CONFIG, SYNTHETIC_SERIES, make_synthetic_panel
 
 BASE_CONFIG = load_config(BASE_CONFIG_PATH)

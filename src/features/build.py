@@ -20,11 +20,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.data.load import PROJECT_ROOT
 from src.data.schema import CLOSED_FLAG, PANEL_COLUMNS
 from src.data.split import get_periods
 from src.data.windows import SeriesArrays, build_series_arrays
-from src.utils.config import load_config
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import PROJECT_ROOT
 
 FEATURES_CONFIG_PATH = PROJECT_ROOT / "configs" / "features.yaml"
 SERIES_KEYS = ["store_nbr", "family"]

@@ -8,8 +8,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.data.load import PROJECT_ROOT
-from src.utils.runinfo import (
+from src.infrastructure.paths import PROJECT_ROOT
+from src.infrastructure.run_registry import (
     ENVIRONMENT_COLUMNS,
     REGISTRY_COLUMNS,
     SOURCE_PATHS,

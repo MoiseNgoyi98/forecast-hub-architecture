@@ -31,7 +31,10 @@ from src.analysis.selection import (
     main_model,
     selection_score,
 )
-from src.data.load import BASE_CONFIG_PATH
+from src.domain.configuration import apply_overrides
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
+from src.infrastructure.run_registry import require_clean_worktree
 from src.train.launch import (
     has_results,
     launch_run,
@@ -40,8 +43,6 @@ from src.train.launch import (
     registered_seconds,
 )
 from src.train.run import load_model_config, run_name_for
-from src.utils.config import apply_overrides, load_config
-from src.utils.runinfo import require_clean_worktree
 
 TUNING_CONFIG_PATH = PROJECT_ROOT / "configs" / "tuning.yaml"
 SELECTED_PATH = PROJECT_ROOT / "results" / "tuning" / "selected.yaml"

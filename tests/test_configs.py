@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from src.data.load import PROJECT_ROOT
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import PROJECT_ROOT
 from src.models.base import ModelDims
 from src.models.neural import MODEL_BUILDERS
-from src.utils.config import load_config
 
 
 def neural_configs(directory: Path) -> list[Path]:

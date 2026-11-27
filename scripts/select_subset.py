@@ -23,8 +23,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.data import subset
-from src.data.load import BASE_CONFIG_PATH, load_raw
-from src.utils.config import load_config
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
+from src.infrastructure.raw_data import load_raw
 
 SUBSET_CONFIG_PATH = PROJECT_ROOT / "configs" / "subset.yaml"
 

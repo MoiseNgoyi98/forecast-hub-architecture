@@ -1,32 +1,14 @@
-"""YAML configuration loading."""
+"""Pure operations on configuration dictionaries: fingerprint and overrides.
+
+Reading the YAML files is done by ``src.infrastructure.config``.
+"""
 
 from __future__ import annotations
 
 import copy
 import hashlib
 import json
-from pathlib import Path
 from typing import Any
-
-import yaml
-
-
-def load_config(path: str | Path) -> dict[str, Any]:
-    """Read a YAML configuration file into a dictionary.
-
-    All hyperparameters live in YAML so that no magic numbers are hard-coded
-    and every experiment can be reproduced from its config file alone.
-
-    Args:
-        path: Path to the YAML file.
-
-    Returns:
-        The parsed configuration as a dictionary (empty dict for an empty file).
-    """
-    with open(path, encoding="utf-8") as f:
-        # safe_load: configs must contain plain data only, never Python objects.
-        config = yaml.safe_load(f)
-    return config or {}
 
 
 def config_hash(config: dict[str, Any]) -> str:
@@ -63,11 +45,3 @@ def apply_overrides(
             raise KeyError(f"Unknown config path '{path}'.")
         node[leaf] = value
     return updated
-
-
-def parse_override(text: str) -> tuple[str, Any]:
-    """``"model.hidden_size=64"`` -> ``("model.hidden_size", 64)``; values parsed as YAML."""
-    path, separator, value = text.partition("=")
-    if not separator or not path:
-        raise ValueError(f"Override must look like 'section.key=value', got '{text}'.")
-    return path.strip(), yaml.safe_load(value)

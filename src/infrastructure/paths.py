@@ -1,0 +1,12 @@
+"""Absolute locations of the project files.
+
+A leaf module: it imports nothing from ``src``, so every adapter can use it
+without creating a dependency cycle.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+BASE_CONFIG_PATH = PROJECT_ROOT / "configs" / "base.yaml"

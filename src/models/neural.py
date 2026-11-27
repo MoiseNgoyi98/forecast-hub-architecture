@@ -20,15 +20,16 @@ import yaml
 from torch import nn
 
 from src.data.dataset import WindowDataset
-from src.data.load import PROJECT_ROOT
 from src.data.split import evaluation_origins, training_origins
 from src.data.windows import SeriesArrays
+from src.domain.configuration import config_hash
 from src.features.build import (
     FeaturePipeline,
     arrays_for_group,
     arrays_from_frames,
     max_lag_days,
 )
+from src.infrastructure.paths import PROJECT_ROOT
 from src.models.base import FORECAST_COLUMNS, Forecaster, ModelDims
 from src.models.gru import build_gru
 from src.models.transformer import build_transformer
@@ -38,7 +39,6 @@ from src.train.trainer import (
     make_wape_evaluator,
     train_model,
 )
-from src.utils.config import config_hash
 from src.utils.seed import set_seed
 
 MODEL_BUILDERS: dict[str, Callable[[dict[str, Any], ModelDims], nn.Module]] = {

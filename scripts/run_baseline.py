@@ -26,12 +26,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.analysis.style import model_color, style_axes
-from src.data.load import BASE_CONFIG_PATH
 from src.data.panel import load_panel
 from src.eval.backtest import fill_best_naive_gain, run_backtest
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
+from src.infrastructure.run_registry import require_clean_worktree
 from src.models.naive import SeasonalMean, SeasonalNaive
-from src.utils.config import load_config
-from src.utils.runinfo import require_clean_worktree
 from src.utils.seed import set_seed
 
 PERIOD = "val"

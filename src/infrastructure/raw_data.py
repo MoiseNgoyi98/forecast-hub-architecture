@@ -7,10 +7,8 @@ from typing import Any
 
 import pandas as pd
 
-from src.utils.config import load_config
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-BASE_CONFIG_PATH = PROJECT_ROOT / "configs" / "base.yaml"
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
 
 # Principle P5 (docs/decisions.md): these Kaggle files hold the competition test period and
 # must never be read, not even by accident through a generic loader.

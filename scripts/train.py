@@ -25,12 +25,12 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.data.load import BASE_CONFIG_PATH
 from src.data.panel import load_panel
 from src.features.build import load_feature_config
+from src.infrastructure.config import load_config, parse_override
+from src.infrastructure.paths import BASE_CONFIG_PATH
+from src.infrastructure.run_registry import require_clean_worktree
 from src.train.run import TRAINABLE_MODELS, train_and_evaluate
-from src.utils.config import load_config, parse_override
-from src.utils.runinfo import require_clean_worktree
 
 PERIOD = "val"
 SHOWN_COLUMNS = [

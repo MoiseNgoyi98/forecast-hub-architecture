@@ -22,7 +22,6 @@ from src.analysis.ablation import (
     mean_over_seeds,
     slice_wape,
 )
-from src.data.load import PROJECT_ROOT
 from src.data.schema import columns_with
 from src.features.build import (
     availability,
@@ -30,9 +29,10 @@ from src.features.build import (
     group_features,
     load_feature_config,
 )
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import PROJECT_ROOT
 from src.train import launch
 from src.train.run import run_name_for
-from src.utils.config import load_config
 
 FEATURE_CONFIG = load_feature_config()
 ABLATION = load_config(PROJECT_ROOT / "configs" / "ablation.yaml")

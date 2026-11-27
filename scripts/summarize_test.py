@@ -37,9 +37,9 @@ from src.analysis.holdout import (
 )
 from src.analysis.selection import aggregate_over_seeds
 from src.analysis.style import run_style, style_axes
-from src.data.load import BASE_CONFIG_PATH
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.train.refit import TEST_CONFIG_PATH, TEST_PERIOD, evaluation_plan
-from src.utils.config import load_config
 
 VAL_PERIOD = "val"
 # Slices are compared at the shortest and the longest official horizon.

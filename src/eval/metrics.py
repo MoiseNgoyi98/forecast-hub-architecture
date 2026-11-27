@@ -15,8 +15,8 @@ import numpy as np
 import pandas as pd
 from numpy.typing import ArrayLike
 
-from src.data.load import BASE_CONFIG_PATH
-from src.utils.config import load_config
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
 
 PREDICTION_KEYS = ["model", "origin_date", "store_nbr", "family", "h"]
 PREDICTION_COLUMNS = {

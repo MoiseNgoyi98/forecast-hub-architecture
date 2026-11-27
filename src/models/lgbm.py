@@ -17,9 +17,9 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
-from src.data.load import PROJECT_ROOT
 from src.data.split import evaluation_origins, training_origins
 from src.data.windows import SeriesArrays
+from src.domain.configuration import config_hash
 from src.eval.metrics import wape
 from src.features.build import (
     TARGET_FEATURE,
@@ -29,8 +29,8 @@ from src.features.build import (
     arrays_from_frames,
     max_lag_days,
 )
+from src.infrastructure.paths import PROJECT_ROOT
 from src.models.base import FORECAST_COLUMNS, Forecaster
-from src.utils.config import config_hash
 
 CLOSED_CALENDAR = "is_closed_calendar"
 TARGET_PREFIX = "target_"

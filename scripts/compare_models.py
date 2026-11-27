@@ -30,8 +30,8 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.analysis.selection import aggregate_over_seeds
 from src.analysis.style import run_style, style_axes
-from src.data.load import BASE_CONFIG_PATH
-from src.utils.config import load_config
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
 
 PERIOD = "val"
 DEFAULT_RUNS = [

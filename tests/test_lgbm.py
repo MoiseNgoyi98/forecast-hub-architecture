@@ -16,10 +16,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data.load import PROJECT_ROOT
 from src.data.schema import columns_with
 from src.data.split import evaluation_origins
 from src.features.build import arrays_for_group
+from src.infrastructure.paths import PROJECT_ROOT
 from src.models.lgbm import all_pairs, window_features
 from tests.feature_fixtures import (
     FEATURE_CONFIG,

@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.data.load import load_raw
+from src.infrastructure.raw_data import load_raw
 
 
 @pytest.mark.parametrize("name", ["test", "sample_submission"])

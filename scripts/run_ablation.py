@@ -21,11 +21,11 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.analysis.ablation import ABLATION_CONFIG_PATH, ABLATION_DIR, ablation_run_name
 from src.analysis.selection import config_label
-from src.data.load import BASE_CONFIG_PATH
 from src.features.build import load_feature_config
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
+from src.infrastructure.run_registry import require_clean_worktree
 from src.train.launch import frozen_overrides, has_results, launch_run
-from src.utils.config import load_config
-from src.utils.runinfo import require_clean_worktree
 
 
 def parse_args(models: list[str]) -> argparse.Namespace:

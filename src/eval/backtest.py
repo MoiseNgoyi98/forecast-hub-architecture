@@ -16,18 +16,18 @@ from typing import Any
 
 import pandas as pd
 
-from src.data.load import PROJECT_ROOT
 from src.data.schema import CLOSED_FLAG, PANEL_COLUMNS, columns_with
 from src.data.split import evaluation_origins, get_periods, slice_period
+from src.domain.configuration import config_hash
 from src.eval.metrics import (
     mase_scale,
     mean_series_mase,
     metrics_by_horizon,
     validate_predictions,
 )
+from src.infrastructure.paths import PROJECT_ROOT
+from src.infrastructure.run_registry import append_run
 from src.models.base import FORECAST_COLUMNS, Forecaster
-from src.utils.config import config_hash
-from src.utils.runinfo import append_run
 
 SERIES_KEYS = ["store_nbr", "family"]
 PREDICTION_ORDER = [

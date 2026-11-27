@@ -9,7 +9,8 @@ import numpy as np
 import pytest
 import torch
 
-from src.utils.config import apply_overrides, config_hash, load_config, parse_override
+from src.domain.configuration import apply_overrides, config_hash
+from src.infrastructure.config import load_config, parse_override
 from src.utils.seed import set_seed
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]

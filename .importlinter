@@ -44,3 +44,16 @@ forbidden_modules =
     torch
     lightgbm
     matplotlib
+
+[importlinter:contract:acyclic]
+name = No dependency cycle between sibling packages, at any depth
+type = acyclic_siblings
+ancestors =
+    src
+# Cycle edges of the original packages, removed by the next moves
+# (docs/architecture/step2_plan.md, section 4). An entry that no longer
+# matches an import is reported as an error, so the list can only shrink.
+ignore_imports =
+    src.analysis.ablation -> src.eval.metrics
+    src.eval.backtest -> src.models.base
+    src.models.neural -> src.train.trainer

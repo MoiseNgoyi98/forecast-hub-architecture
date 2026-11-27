@@ -18,9 +18,9 @@ import pandas as pd
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.data.load import BASE_CONFIG_PATH
-from src.utils.config import load_config
-from src.utils.runinfo import environment, git_state, subset_hash
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
+from src.infrastructure.run_registry import environment, git_state, subset_hash
 
 TEST_PERIOD = "test"
 SECONDS_PER_MINUTE = 60
