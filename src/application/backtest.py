@@ -28,6 +28,7 @@ from src.domain.evaluation import (
     train_mase_scales,
 )
 from src.domain.forecaster import Forecaster
+from src.domain.leakage import LeakageGuard
 from src.domain.metrics import validate_predictions
 from src.domain.periods import evaluation_origins, get_periods, slice_period
 from src.domain.ports import ResultStore, RunRegistry
@@ -93,6 +94,8 @@ def run_backtest(
         .itertuples(index=False)
     }
 
+    # Every model sees its inputs through the guard: a leak fails loudly.
+    model = LeakageGuard(model, horizon)
     start = time.perf_counter()
     fit_rows = panel.loc[panel["date"] <= fit_end, fit_columns()]
     model.fit(fit_rows.reset_index(drop=True), config)
