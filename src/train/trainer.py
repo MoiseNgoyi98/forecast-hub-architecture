@@ -27,7 +27,7 @@ from torch.utils.data import DataLoader
 
 from src.analysis.style import model_color, style_axes
 from src.data.dataset import WindowDataset
-from src.eval.metrics import wape
+from src.domain.metrics import wape
 from src.features.build import TargetScaler
 from src.utils.device import get_device
 from src.utils.seed import set_seed

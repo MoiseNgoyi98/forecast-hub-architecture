@@ -15,9 +15,6 @@ import numpy as np
 import pandas as pd
 from numpy.typing import ArrayLike
 
-from src.infrastructure.config import load_config
-from src.infrastructure.paths import BASE_CONFIG_PATH
-
 PREDICTION_KEYS = ["model", "origin_date", "store_nbr", "family", "h"]
 PREDICTION_COLUMNS = {
     "origin_date": "datetime",
@@ -155,9 +152,7 @@ def gain_vs_baseline(wape_model: float, wape_baseline: float) -> float:
     return 1.0 - wape_model / wape_baseline
 
 
-def validate_predictions(
-    predictions: pd.DataFrame, max_horizon: int | None = None
-) -> None:
+def validate_predictions(predictions: pd.DataFrame, max_horizon: int) -> None:
     """Fail loudly unless ``predictions`` follows the shared predictions format.
 
     Checks the columns and their dtypes, unique (model, origin_date,
@@ -166,11 +161,8 @@ def validate_predictions(
 
     Args:
         predictions: The predictions table.
-        max_horizon: Longest valid h; defaults to ``output_length`` in
-            configs/base.yaml.
+        max_horizon: Longest valid h (``output_length`` of the configuration).
     """
-    if max_horizon is None:
-        max_horizon = load_config(BASE_CONFIG_PATH)["output_length"]
     missing = set(PREDICTION_COLUMNS) - set(predictions.columns)
     if missing:
         raise ValueError(f"Missing prediction columns: {sorted(missing)}.")
@@ -204,7 +196,8 @@ def metrics_by_horizon(
     predictions: pd.DataFrame,
     horizons: Sequence[int] = (7, 14, 28),
     group_cols: Sequence[str] | None = None,
-    max_horizon: int | None = None,
+    *,
+    max_horizon: int,
 ) -> pd.DataFrame:
     """MAE, RMSE and WAPE per horizon (and per group) over all series and origins.
 

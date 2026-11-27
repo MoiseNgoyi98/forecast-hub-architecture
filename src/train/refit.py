@@ -17,13 +17,13 @@ from typing import Any
 
 import pandas as pd
 
+from src.domain.baselines import SeasonalMean, SeasonalNaive
 from src.domain.configuration import apply_overrides
+from src.domain.forecaster import Forecaster
 from src.eval.backtest import BacktestResult, run_backtest
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import PROJECT_ROOT
 from src.infrastructure.run_registry import require_clean_worktree, tags_at_head
-from src.models.base import Forecaster
-from src.models.naive import SeasonalMean, SeasonalNaive
 from src.train.launch import FINAL_CONFIG_DIR, frozen_overrides
 from src.train.run import (
     LIGHTGBM,

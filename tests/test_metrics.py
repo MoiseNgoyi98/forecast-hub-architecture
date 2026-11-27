@@ -1,4 +1,4 @@
-"""Tests for src/eval/metrics.py against values computed by hand."""
+"""Tests for src/domain/metrics.py against values computed by hand."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.eval.metrics import (
+from src.domain.metrics import (
     bias,
     gain_vs_baseline,
     mae,
@@ -20,7 +20,11 @@ from src.eval.metrics import (
     validate_predictions,
     wape,
 )
+from src.infrastructure.config import load_config
+from src.infrastructure.paths import BASE_CONFIG_PATH
 
+# The longest valid h of the project (output_length), as used by the harness.
+MAX_HORIZON = load_config(BASE_CONFIG_PATH)["output_length"]
 Y_TRUE = [10.0, 0.0, 5.0]
 Y_PRED = [8.0, 1.0, 5.0]
 
@@ -138,7 +142,7 @@ def test_gain_vs_baseline() -> None:
 
 
 def test_metrics_by_horizon(predictions: pd.DataFrame) -> None:
-    result = metrics_by_horizon(predictions, horizons=(7, 14))
+    result = metrics_by_horizon(predictions, horizons=(7, 14), max_horizon=MAX_HORIZON)
     assert list(result.columns) == ["h", "n_scored", "mae", "rmse", "wape"]
 
     h7 = result.loc[result["h"] == 7].iloc[0]
@@ -154,7 +158,9 @@ def test_metrics_by_horizon(predictions: pd.DataFrame) -> None:
 
 
 def test_metrics_by_horizon_per_group(predictions: pd.DataFrame) -> None:
-    result = metrics_by_horizon(predictions, horizons=(7,), group_cols=["family"])
+    result = metrics_by_horizon(
+        predictions, horizons=(7,), group_cols=["family"], max_horizon=MAX_HORIZON
+    )
     assert list(result.columns) == ["h", "family", "n_scored", "mae", "rmse", "wape"]
     by_family = result.set_index("family")["wape"]
     assert by_family["A"] == pytest.approx(0.10)
@@ -163,11 +169,11 @@ def test_metrics_by_horizon_per_group(predictions: pd.DataFrame) -> None:
 
 def test_metrics_by_horizon_missing_horizon_raises(predictions: pd.DataFrame) -> None:
     with pytest.raises(ValueError, match="No predictions for horizons"):
-        metrics_by_horizon(predictions, horizons=(7, 28))
+        metrics_by_horizon(predictions, horizons=(7, 28), max_horizon=MAX_HORIZON)
 
 
 def test_validate_predictions_accepts_valid_table(predictions: pd.DataFrame) -> None:
-    validate_predictions(predictions)
+    validate_predictions(predictions, max_horizon=MAX_HORIZON)
 
 
 def test_validate_predictions_rejects_wrong_target_date(
@@ -175,34 +181,38 @@ def test_validate_predictions_rejects_wrong_target_date(
 ) -> None:
     predictions.loc[0, "target_date"] += pd.Timedelta(days=1)
     with pytest.raises(ValueError, match="target_date"):
-        validate_predictions(predictions)
+        validate_predictions(predictions, max_horizon=MAX_HORIZON)
 
 
 def test_validate_predictions_rejects_duplicate_key(predictions: pd.DataFrame) -> None:
     duplicated = pd.concat([predictions, predictions.iloc[[0]]], ignore_index=True)
     with pytest.raises(ValueError, match="duplicate"):
-        validate_predictions(duplicated)
+        validate_predictions(duplicated, max_horizon=MAX_HORIZON)
 
 
 def test_validate_predictions_rejects_bad_columns_and_values(
     predictions: pd.DataFrame,
 ) -> None:
     with pytest.raises(ValueError, match="Missing"):
-        validate_predictions(predictions.drop(columns="mask"))
+        validate_predictions(predictions.drop(columns="mask"), max_horizon=MAX_HORIZON)
     with pytest.raises(TypeError, match="origin_date"):
-        validate_predictions(predictions.assign(origin_date="2016-03-31"))
+        validate_predictions(
+            predictions.assign(origin_date="2016-03-31"), max_horizon=MAX_HORIZON
+        )
     out_of_range = predictions.assign(h=predictions["h"] + 28)
     out_of_range["target_date"] = out_of_range["origin_date"] + pd.to_timedelta(
         out_of_range["h"], unit="D"
     )
     with pytest.raises(ValueError, match="h must lie"):
-        validate_predictions(out_of_range)
+        validate_predictions(out_of_range, max_horizon=MAX_HORIZON)
 
 
 def test_metrics_by_horizon_zero_sales_group_warns(predictions: pd.DataFrame) -> None:
     zero_sales = predictions.assign(y_true=0.0)
     with pytest.warns(RuntimeWarning, match="WAPE is NaN for 2 groups"):
-        result = metrics_by_horizon(zero_sales, horizons=(7, 14))
+        result = metrics_by_horizon(
+            zero_sales, horizons=(7, 14), max_horizon=MAX_HORIZON
+        )
     assert result["wape"].isna().all()
 
 

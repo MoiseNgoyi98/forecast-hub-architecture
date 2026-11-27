@@ -54,6 +54,4 @@ ancestors =
 # (docs/architecture/step2_plan.md, section 4). An entry that no longer
 # matches an import is reported as an error, so the list can only shrink.
 ignore_imports =
-    src.analysis.ablation -> src.eval.metrics
-    src.eval.backtest -> src.models.base
     src.models.neural -> src.train.trainer

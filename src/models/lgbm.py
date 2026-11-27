@@ -18,9 +18,10 @@ import numpy as np
 import pandas as pd
 
 from src.domain.configuration import config_hash
+from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
+from src.domain.metrics import wape
 from src.domain.periods import evaluation_origins, training_origins
 from src.domain.windows import SeriesArrays
-from src.eval.metrics import wape
 from src.features.build import (
     TARGET_FEATURE,
     FeaturePipeline,
@@ -30,7 +31,6 @@ from src.features.build import (
     max_lag_days,
 )
 from src.infrastructure.paths import PROJECT_ROOT
-from src.models.base import FORECAST_COLUMNS, Forecaster
 
 CLOSED_CALENDAR = "is_closed_calendar"
 TARGET_PREFIX = "target_"

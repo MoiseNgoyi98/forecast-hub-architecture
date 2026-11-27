@@ -1,4 +1,4 @@
-"""Interface shared by every forecasting model.
+"""Port shared by every forecasting model.
 
 The evaluation harness (src/eval/backtest.py) cuts the inputs and joins the
 actuals itself, so a model only ever receives what was known at the origin
@@ -8,24 +8,11 @@ actuals itself, so a model only ever receives what was known at the origin
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from typing import Any
 
 import pandas as pd
 
 FORECAST_COLUMNS = ["store_nbr", "family", "h", "y_pred"]
-
-
-@dataclass(frozen=True)
-class ModelDims:
-    """Input and output sizes a neural network is built for."""
-
-    lookback: int
-    horizon: int
-    n_past: int
-    n_future: int
-    # Number of distinct ids of each static column (store, family, type, cluster).
-    cardinalities: tuple[int, ...]
 
 
 class Forecaster(ABC):

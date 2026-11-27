@@ -9,6 +9,9 @@ import pandas as pd
 import pytest
 
 from src.analysis.style import GROUP_LINESTYLES, model_color, run_style
+from src.domain.baselines import SeasonalNaive
+from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
+from src.domain.metrics import validate_predictions
 from src.domain.periods import evaluation_origins, get_periods
 from src.domain.schema import CLOSED_FLAG, columns_with
 from src.eval.backtest import (
@@ -17,10 +20,7 @@ from src.eval.backtest import (
     fill_best_naive_gain,
     run_backtest,
 )
-from src.eval.metrics import validate_predictions
 from src.infrastructure.run_registry import REGISTRY_COLUMNS
-from src.models.base import FORECAST_COLUMNS, Forecaster
-from src.models.naive import SeasonalNaive
 from tests.synthetic import SYNTHETIC_CONFIG, SYNTHETIC_SERIES, make_synthetic_panel
 
 HORIZON = SYNTHETIC_CONFIG["output_length"]

@@ -16,7 +16,7 @@ from src.data.dataset import WindowDataset
 from src.domain.periods import evaluation_origins, get_periods, training_origins
 from src.eval.backtest import run_backtest
 from src.features.build import arrays_for_group, max_lag_days
-from src.models.base import ModelDims
+from src.infrastructure.torch.dims import ModelDims
 from src.models.neural import MODEL_BUILDERS, NeuralForecaster
 from src.train.trainer import (
     TrainingSettings,

@@ -7,7 +7,7 @@ from typing import Any
 import torch
 from torch import nn
 
-from src.models.base import ModelDims
+from src.infrastructure.torch.dims import ModelDims
 from src.models.blocks import StaticEmbeddings, StepDecoder, repeat_over_time
 
 

@@ -1,4 +1,4 @@
-"""Tests for the seasonal-naive baselines in src/models/naive.py."""
+"""Tests for the seasonal-naive baselines in src/domain/baselines.py."""
 
 from __future__ import annotations
 
@@ -6,10 +6,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src.domain.baselines import SeasonalMean, SeasonalNaive
+from src.domain.metrics import wape
 from src.domain.periods import evaluation_origins
 from src.eval.backtest import cut_inputs
-from src.eval.metrics import wape
-from src.models.naive import SeasonalMean, SeasonalNaive
 from tests.synthetic import SYNTHETIC_CONFIG, make_synthetic_panel
 
 

@@ -7,7 +7,7 @@ from typing import Any
 
 import pandas as pd
 
-from src.models.base import FORECAST_COLUMNS, Forecaster
+from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
 
 # A closed source day is replaced by the same weekday one week earlier, so the
 # weekly pattern is kept.

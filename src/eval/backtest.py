@@ -17,17 +17,17 @@ from typing import Any
 import pandas as pd
 
 from src.domain.configuration import config_hash
-from src.domain.periods import evaluation_origins, get_periods, slice_period
-from src.domain.schema import CLOSED_FLAG, PANEL_COLUMNS, columns_with
-from src.eval.metrics import (
+from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
+from src.domain.metrics import (
     mase_scale,
     mean_series_mase,
     metrics_by_horizon,
     validate_predictions,
 )
+from src.domain.periods import evaluation_origins, get_periods, slice_period
+from src.domain.schema import CLOSED_FLAG, PANEL_COLUMNS, columns_with
 from src.infrastructure.paths import PROJECT_ROOT
 from src.infrastructure.run_registry import append_run
-from src.models.base import FORECAST_COLUMNS, Forecaster
 
 SERIES_KEYS = ["store_nbr", "family"]
 PREDICTION_ORDER = [
@@ -223,7 +223,7 @@ def group_table(
     max_horizon: int,
 ) -> pd.DataFrame:
     """Metrics per horizon and per value of ``column`` (family or store)."""
-    table = metrics_by_horizon(predictions, horizons, [column], max_horizon)
+    table = metrics_by_horizon(predictions, horizons, [column], max_horizon=max_horizon)
     return table.assign(model=context["model"], split=context["split"])[
         ["model", "split", *table.columns]
     ]

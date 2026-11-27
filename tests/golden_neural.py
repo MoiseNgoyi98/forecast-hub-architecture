@@ -22,7 +22,7 @@ import yaml
 from src.domain.configuration import config_hash
 from src.features.build import FeaturePipeline, block_columns
 from src.infrastructure.paths import PROJECT_ROOT
-from src.models.base import ModelDims
+from src.infrastructure.torch.dims import ModelDims
 from src.models.neural import MODEL_BUILDERS, NeuralForecaster
 from src.train.trainer import TrainingResult, count_parameters
 

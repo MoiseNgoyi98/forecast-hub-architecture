@@ -21,6 +21,7 @@ from torch import nn
 
 from src.data.dataset import WindowDataset
 from src.domain.configuration import config_hash
+from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
 from src.domain.periods import evaluation_origins, training_origins
 from src.domain.windows import SeriesArrays
 from src.features.build import (
@@ -30,7 +31,7 @@ from src.features.build import (
     max_lag_days,
 )
 from src.infrastructure.paths import PROJECT_ROOT
-from src.models.base import FORECAST_COLUMNS, Forecaster, ModelDims
+from src.infrastructure.torch.dims import ModelDims
 from src.models.gru import build_gru
 from src.models.transformer import build_transformer
 from src.train.trainer import (
