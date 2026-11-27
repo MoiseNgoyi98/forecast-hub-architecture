@@ -40,6 +40,7 @@ from src.application.refit import TEST_PERIOD, evaluation_plan
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import ABLATION_DIR, BASE_CONFIG_PATH, TEST_CONFIG_PATH
 from src.infrastructure.plotting.style import run_style, style_axes
+from src.interfaces.composition import config_source
 
 VAL_PERIOD = "val"
 # Slices are compared at the shortest and the longest official horizon.
@@ -157,7 +158,7 @@ def main() -> None:
     results_dir = PROJECT_ROOT / config["paths"]["results"]
     test_dir = PROJECT_ROOT / test_config["results_dir"]
     test_metrics = test_dir / "metrics"
-    labels = runs_by_label(evaluation_plan(test_config, config))
+    labels = runs_by_label(evaluation_plan(test_config, config, config_source()))
 
     test_tables = {
         label: read_runs(test_metrics, names, TEST_PERIOD)

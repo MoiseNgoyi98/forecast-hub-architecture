@@ -15,6 +15,7 @@ from typing import Any
 import pandas as pd
 
 from src.domain.periods import get_periods
+from src.domain.ports import PanelSource
 from src.infrastructure.paths import PROJECT_ROOT
 
 PANEL_FILE = "panel.parquet"
@@ -48,3 +49,13 @@ def load_panel(config: dict[str, Any], path: Path | None = None) -> pd.DataFrame
         val_end.date(),
     )
     return panel.loc[~after_val].reset_index(drop=True)
+
+
+class ParquetPanelSource(PanelSource):
+    """The panel read from its Parquet file, through :func:`load_panel` (test lock included)."""
+
+    def __init__(self, path: Path | None = None) -> None:
+        self.path = path
+
+    def load(self, config: dict[str, Any]) -> pd.DataFrame:
+        return load_panel(config, self.path)

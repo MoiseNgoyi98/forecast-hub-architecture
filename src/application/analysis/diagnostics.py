@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from src.domain.features import SERIES_KEYS
-from src.infrastructure.panel_store import load_panel
+from src.domain.ports import PanelSource
 
 FORECAST_KEYS = ["origin_date", *SERIES_KEYS, "h"]
 SPIKE, HOLIDAY, CLOSURE_NEIGHBOUR, OTHER = (
@@ -28,7 +28,9 @@ SPIKE, HOLIDAY, CLOSURE_NEIGHBOUR, OTHER = (
 )
 
 
-def load_analysis_panel(config: dict[str, Any], test_summary: Path) -> pd.DataFrame:
+def load_analysis_panel(
+    config: dict[str, Any], test_summary: Path, panels: PanelSource
+) -> pd.DataFrame:
     """The full panel, test period included, once the single test evaluation is complete.
 
     The analysis needs the covariates of the test target days (promotions,
@@ -44,7 +46,7 @@ def load_analysis_panel(config: dict[str, Any], test_summary: Path) -> pd.DataFr
             f"{test_summary} is missing: the test period stays locked until the "
             "single test evaluation is complete."
         )
-    return load_panel({**config, "allow_test": True})
+    return panels.load({**config, "allow_test": True})
 
 
 def seed_mean_forecast(runs: Sequence[pd.DataFrame], label: str) -> pd.DataFrame:

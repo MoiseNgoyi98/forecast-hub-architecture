@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from src.infrastructure.panel_store import load_panel
+from src.infrastructure.panel_store import ParquetPanelSource, load_panel
 
 CONFIG: dict[str, Any] = {
     "paths": {"processed": "unused"},
@@ -53,3 +53,9 @@ def test_unlocked_panel_has_full_range(parquet_path: Path) -> None:
     panel = load_panel({**CONFIG, "allow_test": True}, parquet_path)
     assert panel["date"].max() == pd.Timestamp("2020-03-31")
     assert len(panel) == 91 * N_SERIES
+
+
+def test_panel_source_reads_through_the_test_lock(parquet_path: Path) -> None:
+    source = ParquetPanelSource(parquet_path)
+    pd.testing.assert_frame_equal(source.load(CONFIG), load_panel(CONFIG, parquet_path))
+    assert source.load(CONFIG)["date"].max() == pd.Timestamp("2020-02-29")

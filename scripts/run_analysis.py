@@ -67,6 +67,7 @@ from src.infrastructure.plotting.figures import (
     plot_lines,
     plot_series_by_horizon,
 )
+from src.interfaces.composition import panel_source
 
 ANALYSIS_CONFIG_PATH = PROJECT_ROOT / "configs" / "analysis.yaml"
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -655,7 +656,9 @@ def horizon_profile(analysis: Analysis, panel: pd.DataFrame) -> pd.DataFrame:
 def main() -> None:
     analysis = Analysis()
     settings = analysis.settings
-    panel = load_analysis_panel(analysis.config, analysis.test_dir / "test_summary.csv")
+    panel = load_analysis_panel(
+        analysis.config, analysis.test_dir / "test_summary.csv", panel_source()
+    )
     labels = [*settings["models"], settings["history_model"]]
     forecasts = pd.concat(
         [analysis.test_forecast(label) for label in labels], ignore_index=True

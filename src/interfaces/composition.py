@@ -10,7 +10,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from src.domain.ports import ResultStore, RunRegistry
+from src.domain.ports import ConfigSource, PanelSource, ResultStore, RunRegistry
+from src.infrastructure.model_configs import YamlConfigSource
+from src.infrastructure.panel_store import ParquetPanelSource
 from src.infrastructure.paths import PROJECT_ROOT
 from src.infrastructure.result_store import FileResultStore
 from src.infrastructure.run_registry import CsvRunRegistry
@@ -29,3 +31,13 @@ def result_store(config: dict[str, Any], directory: Path | None = None) -> Resul
 def run_registry(config: dict[str, Any]) -> RunRegistry:
     """The registry of every run, kept in the main results directory."""
     return CsvRunRegistry(main_results_dir(config) / "runs" / "runs.csv")
+
+
+def panel_source() -> PanelSource:
+    """The panel file of ``paths.processed``, read with the test lock of the configuration."""
+    return ParquetPanelSource()
+
+
+def config_source() -> ConfigSource:
+    """Model settings from configs/models/ and configs/final/."""
+    return YamlConfigSource()

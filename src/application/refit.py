@@ -23,10 +23,8 @@ from src.domain.baselines import SeasonalMean, SeasonalNaive
 from src.domain.configuration import apply_overrides
 from src.domain.evaluation import BacktestResult
 from src.domain.forecaster import Forecaster
-from src.domain.ports import ResultStore, RunRegistry
-from src.infrastructure.config import load_config
+from src.domain.ports import ConfigSource, ResultStore, RunRegistry
 from src.infrastructure.model_configs import (
-    FINAL_CONFIG_DIR,
     LIGHTGBM,
     frozen_overrides,
     load_model_config,
@@ -64,13 +62,13 @@ def refit_run_name(model: str, group: str, seed: int) -> str:
     return f"{model}_{group}_refit_seed{seed}"
 
 
-def frozen_refit_epochs(model: str, final_dir: Path = FINAL_CONFIG_DIR) -> int:
-    """Epochs (or boosting rounds) of the refit, frozen in configs/final."""
-    return int(load_config(final_dir / f"{model}.yaml")["refit"]["epochs"])
+def frozen_refit_epochs(model: str, configs: ConfigSource) -> int:
+    """Epochs (or boosting rounds) of the refit, frozen with the model's settings."""
+    return int(configs.final_config(model)["refit"]["epochs"])
 
 
 def evaluation_plan(
-    test_config: dict[str, Any], config: dict[str, Any]
+    test_config: dict[str, Any], config: dict[str, Any], configs: ConfigSource
 ) -> list[PlannedRun]:
     """Baselines in their configured order, then every learned run x stability seed.
 
@@ -85,7 +83,7 @@ def evaluation_plan(
     plan = [PlannedRun(name, name, config["seed"]) for name in baselines]
     for entry in test_config["learned"]:
         model, group = entry["model"], entry["group"]
-        epochs = entry.get("refit_epochs", frozen_refit_epochs(model))
+        epochs = entry.get("refit_epochs", frozen_refit_epochs(model, configs))
         plan += [
             PlannedRun(refit_run_name(model, group, seed), model, seed, group, epochs)
             for seed in config["stability_seeds"]

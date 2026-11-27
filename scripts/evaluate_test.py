@@ -43,7 +43,7 @@ from src.application.refit import (
 from src.infrastructure.config import load_config, load_feature_config
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH, TEST_CONFIG_PATH
-from src.interfaces.composition import result_store, run_registry
+from src.interfaces.composition import config_source, result_store, run_registry
 
 SHOWN_COLUMNS = ["h", "mae", "rmse", "wape", "mase", "gain_vs_naive"]
 
@@ -119,7 +119,7 @@ def main() -> None:
         args.unlock_test, test_plan_config["freeze_tag"], run_registry(config)
     )
 
-    plan = evaluation_plan(test_plan_config, config)
+    plan = evaluation_plan(test_plan_config, config, config_source())
     results_dir = PROJECT_ROOT / test_plan_config["results_dir"]
 
     if args.only is not None:

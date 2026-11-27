@@ -31,6 +31,7 @@ from src.domain.periods import get_periods
 from src.domain.schema import columns_with
 from src.infrastructure.config import load_config
 from src.infrastructure.feature_store import load_pipeline
+from src.infrastructure.model_configs import YamlConfigSource
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT, TEST_CONFIG_PATH
 from src.infrastructure.result_store import FileResultStore
 from src.infrastructure.run_registry import CsvRunRegistry, append_run, read_registry
@@ -50,7 +51,9 @@ def base_config() -> dict:
 
 @pytest.fixture(scope="module")
 def plan(base_config: dict) -> list[PlannedRun]:
-    return evaluation_plan(load_config(TEST_CONFIG_PATH), base_config)
+    return evaluation_plan(
+        load_config(TEST_CONFIG_PATH), base_config, YamlConfigSource()
+    )
 
 
 def git(root: Path, *args: str) -> None:
@@ -152,7 +155,9 @@ def test_refit_runs_never_reuse_validation_run_names(plan: list[PlannedRun]) -> 
 def test_refit_epochs_come_from_the_frozen_configs(plan: list[PlannedRun]) -> None:
     for run in plan:
         if not run.is_baseline and run.group == "B":
-            assert run.refit_epochs == frozen_refit_epochs(run.model)
+            assert run.refit_epochs == frozen_refit_epochs(
+                run.model, YamlConfigSource()
+            )
 
 
 def test_gru_a_refit_epochs_follow_the_median_rule(plan: list[PlannedRun]) -> None:
@@ -173,7 +178,7 @@ def test_reference_baseline_must_run_first(base_config: dict) -> None:
     test_config = load_config(TEST_CONFIG_PATH)
     reordered = {**test_config, "baselines": test_config["baselines"][::-1]}
     with pytest.raises(ValueError, match="must run first"):
-        evaluation_plan(reordered, base_config)
+        evaluation_plan(reordered, base_config, YamlConfigSource())
 
 
 @pytest.mark.parametrize(
@@ -187,7 +192,7 @@ def test_reference_baseline_must_run_first(base_config: dict) -> None:
 def test_refit_config_is_frozen_with_fixed_length(
     model: str, setting: tuple[str, str]
 ) -> None:
-    epochs = frozen_refit_epochs(model)
+    epochs = frozen_refit_epochs(model, YamlConfigSource())
     refit_config = refit_model_config(model, epochs)
     section, key = setting
     assert refit_config[section][key] == epochs

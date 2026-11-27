@@ -65,3 +65,25 @@ tests use the file adapters in a temporary directory or in-memory fakes.
 - The models still receive a `results_dir` for their own training files (log,
   summary, figure, checkpoint); the model store and the training observers
   move those behind ports in later sub-steps.
+
+## Extension: panel and configuration sources
+
+Two more ports, for the same reason (use cases reading files and modules of
+infrastructure directly):
+
+- `PanelSource.load(config)`: the panel, with the test lock of the
+  configuration. Adapter `ParquetPanelSource` over `load_panel`, the single
+  reader of the panel file. The model analysis
+  (`load_analysis_panel`) receives it instead of importing the panel store;
+  it still refuses to open the lock before the test summary exists (a guard
+  on a path given by the caller, not a data read).
+- `ConfigSource.final_config(model)`: the frozen settings of a model.
+  Adapter `YamlConfigSource` over configs/final/. The refit plan
+  (`evaluation_plan`, `frozen_refit_epochs`) receives it instead of calling
+  `load_config`. The port grows with the experiment builder (model settings,
+  frozen overrides).
+
+The composition root adds `panel_source()` and `config_source()`.
+Application -> infrastructure dependencies: 6 -> 4 (the model factory and
+the model configuration readers, removed by the factory registry and the
+experiment builder).

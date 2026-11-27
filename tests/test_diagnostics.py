@@ -8,7 +8,6 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.application.analysis import diagnostics
 from src.application.analysis.diagnostics import (
     CLOSURE_NEIGHBOUR,
     HOLIDAY,
@@ -28,6 +27,7 @@ from src.application.analysis.diagnostics import (
     spaced_origins,
     with_reference_flag,
 )
+from src.domain.ports import PanelSource
 
 RULES = {
     "closure_neighbour_days": 1,
@@ -77,21 +77,31 @@ def daily_panel(n_days: int = 10, stores: tuple[int, ...] = (1,)) -> pd.DataFram
     return pd.DataFrame(rows)
 
 
+class RecordingPanels(PanelSource):
+    """A panel source that records the configuration it is asked to read with."""
+
+    def __init__(self) -> None:
+        self.seen: dict = {}
+
+    def load(self, config: dict) -> pd.DataFrame:
+        self.seen = dict(config)
+        return pd.DataFrame()
+
+
 def test_load_analysis_panel_refuses_before_the_test_summary(tmp_path) -> None:
     with pytest.raises(PermissionError, match="locked"):
-        load_analysis_panel({"allow_test": False}, tmp_path / "test_summary.csv")
+        load_analysis_panel(
+            {"allow_test": False}, tmp_path / "test_summary.csv", RecordingPanels()
+        )
 
 
-def test_load_analysis_panel_opens_the_lock_in_memory_only(
-    tmp_path, monkeypatch
-) -> None:
+def test_load_analysis_panel_opens_the_lock_in_memory_only(tmp_path) -> None:
     summary = tmp_path / "test_summary.csv"
     summary.write_text("model\n")
-    seen = {}
-    monkeypatch.setattr(diagnostics, "load_panel", lambda config: seen.update(config))
+    panels = RecordingPanels()
     config = {"allow_test": False}
-    load_analysis_panel(config, summary)
-    assert seen["allow_test"] is True
+    load_analysis_panel(config, summary, panels)
+    assert panels.seen["allow_test"] is True
     assert config["allow_test"] is False  # the caller's config is untouched
 
 

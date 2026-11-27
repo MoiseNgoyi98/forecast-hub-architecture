@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from src.domain.configuration import apply_overrides
+from src.domain.ports import ConfigSource
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import PROJECT_ROOT
 
@@ -53,3 +54,13 @@ def frozen_overrides(model: str, final_dir: Path = FINAL_CONFIG_DIR) -> dict[str
             f"with its selected overrides {overrides}."
         )
     return overrides
+
+
+class YamlConfigSource(ConfigSource):
+    """Model settings read from configs/models/ and configs/final/."""
+
+    def __init__(self, final_dir: Path = FINAL_CONFIG_DIR) -> None:
+        self.final_dir = final_dir
+
+    def final_config(self, model: str) -> dict[str, Any]:
+        return load_config(self.final_dir / f"{model}.yaml")

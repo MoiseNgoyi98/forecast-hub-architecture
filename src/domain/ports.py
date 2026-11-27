@@ -58,3 +58,19 @@ class RunRegistry(ABC):
     @abstractmethod
     def tags_at_head(self) -> list[str] | None:
         """Tags of the commit that runs; None when the code version cannot be read."""
+
+
+class PanelSource(ABC):
+    """The cleaned panel of daily store-family sales."""
+
+    @abstractmethod
+    def load(self, config: dict[str, Any]) -> pd.DataFrame:
+        """The panel; every row after the validation end is dropped while ``allow_test`` is false."""
+
+
+class ConfigSource(ABC):
+    """Model settings: searched on validation, then frozen for the final refit."""
+
+    @abstractmethod
+    def final_config(self, model: str) -> dict[str, Any]:
+        """Frozen settings of ``model`` with how they were chosen (``selection``, ``refit``)."""
