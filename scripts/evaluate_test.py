@@ -43,7 +43,12 @@ from src.application.refit import (
 from src.infrastructure.config import load_config, load_feature_config
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH, TEST_CONFIG_PATH
-from src.interfaces.composition import config_source, result_store, run_registry
+from src.interfaces.composition import (
+    config_source,
+    model_factory,
+    result_store,
+    run_registry,
+)
 
 SHOWN_COLUMNS = ["h", "mae", "rmse", "wape", "mase", "gain_vs_naive"]
 
@@ -92,7 +97,7 @@ def run_one(run: PlannedRun, config: dict, results_dir: Path) -> None:
             panel,
             results,
             registry,
-            results_dir,
+            model_factory(results_dir),
         )
         result = outcome.backtest
         print(

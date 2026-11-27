@@ -32,6 +32,7 @@ from src.domain.schema import columns_with
 from src.infrastructure.config import load_config
 from src.infrastructure.feature_store import load_pipeline
 from src.infrastructure.model_configs import YamlConfigSource
+from src.infrastructure.model_factory import RegistryModelFactory
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT, TEST_CONFIG_PATH
 from src.infrastructure.result_store import FileResultStore
 from src.infrastructure.run_registry import CsvRunRegistry, append_run, read_registry
@@ -238,7 +239,13 @@ def evaluate_synthetic_plan(panel: pd.DataFrame, root: Path) -> dict:
             ),
         )
         outcome = refit_and_evaluate(
-            run, config, FEATURE_CONFIG, panel, results, registry, results_dir
+            run,
+            config,
+            FEATURE_CONFIG,
+            panel,
+            results,
+            registry,
+            RegistryModelFactory(results_dir),
         )
     return outcome.summary
 
@@ -317,8 +324,8 @@ def test_lightgbm_test_run_never_loads_pytorch() -> None:
         "'evaluate_test', 'scripts/evaluate_test.py')\n"
         "spec.loader.exec_module(importlib.util.module_from_spec(spec))\n"
         "from src.application.refit import refit_model_config\n"
-        "from src.infrastructure.model_factory import make_forecaster\n"
-        "make_forecaster(refit_model_config('lgbm', 1), 'B', 'x', {}, None)\n"
+        "from src.infrastructure.model_factory import RegistryModelFactory\n"
+        "RegistryModelFactory().create(refit_model_config('lgbm', 1), 'B', 'x', {})\n"
         "print('torch' in sys.modules)\n"
     )
     output = subprocess.run(

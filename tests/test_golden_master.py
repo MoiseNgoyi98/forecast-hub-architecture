@@ -21,7 +21,7 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
 
-from src.application.refit import baseline_model
+from src.domain.baselines import baseline_model
 from src.infrastructure.panel_store import load_panel, panel_path
 from src.infrastructure.paths import PROJECT_ROOT
 from tests.golden_master import (

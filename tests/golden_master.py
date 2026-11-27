@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 
 from src.application.backtest import run_backtest
-from src.application.refit import baseline_model
+from src.domain.baselines import baseline_model
 from src.domain.configuration import apply_overrides
 from src.domain.evaluation import (
     SERIES_KEYS,
@@ -43,7 +43,7 @@ from src.domain.metrics import validate_predictions
 from src.domain.periods import evaluation_origins, slice_period
 from src.infrastructure.config import load_config, load_feature_config
 from src.infrastructure.model_configs import frozen_overrides, load_model_config
-from src.infrastructure.model_factory import make_forecaster
+from src.infrastructure.model_factory import RegistryModelFactory
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
 from src.infrastructure.result_store import FileResultStore
@@ -177,13 +177,8 @@ def lightgbm_forecaster(
     model_config = apply_overrides(
         load_model_config(LIGHTGBM_MODEL), frozen_overrides(LIGHTGBM_MODEL)
     )
-    return make_forecaster(
-        model_config,
-        LIGHTGBM_GROUP,
-        LIGHTGBM_RUN,
-        load_feature_config(),
-        panel,
-        results_dir,
+    return RegistryModelFactory(results_dir).create(
+        model_config, LIGHTGBM_GROUP, LIGHTGBM_RUN, load_feature_config(), panel
     )
 
 

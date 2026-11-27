@@ -8,6 +8,7 @@ from typing import Any
 import pandas as pd
 
 from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
+from src.domain.registry import Registry
 
 # A closed source day is replaced by the same weekday one week earlier, so the
 # weekly pattern is kept.
@@ -136,3 +137,34 @@ class SeasonalMean(Forecaster):
                 )
             forecasts.append(forecast_rows(sales.loc[sources].mean(), h))
         return pd.concat(forecasts, ignore_index=True)[FORECAST_COLUMNS]
+
+
+# Each family of baselines builds its configured instances; a new family is
+# one more registered builder, and the lookup below does not change.
+BASELINE_FAMILIES: Registry[list[Forecaster]] = Registry("baseline family")
+
+
+@BASELINE_FAMILIES.register("seasonal_naive")
+def seasonal_naive_baselines(config: dict[str, Any]) -> list[Forecaster]:
+    return [SeasonalNaive(season) for season in config["baselines"]["seasons"]]
+
+
+@BASELINE_FAMILIES.register("seasonal_mean")
+def seasonal_mean_baselines(config: dict[str, Any]) -> list[Forecaster]:
+    return [SeasonalMean(config["baselines"]["mean_weeks"])]
+
+
+def baseline_model(name: str, config: dict[str, Any]) -> Forecaster:
+    """The configured baseline called ``name`` (e.g. ``naive_lag7``, ``naive_mean4w``).
+
+    Raises:
+        ValueError: if no configured baseline has that name.
+    """
+    by_name = {
+        model.name: model
+        for family in BASELINE_FAMILIES.names()
+        for model in BASELINE_FAMILIES.create(family, config)
+    }
+    if name not in by_name:
+        raise ValueError(f"Unknown baseline '{name}'; known: {sorted(by_name)}.")
+    return by_name[name]

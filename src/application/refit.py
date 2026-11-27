@@ -12,24 +12,21 @@ scripts/evaluate_test.py opens the test lock, in memory, after
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
 from src.application.backtest import run_backtest
 from src.application.training import RunOutcome, training_summary
-from src.domain.baselines import SeasonalMean, SeasonalNaive
+from src.domain.baselines import baseline_model
 from src.domain.configuration import apply_overrides
 from src.domain.evaluation import BacktestResult
-from src.domain.forecaster import Forecaster
-from src.domain.ports import ConfigSource, ResultStore, RunRegistry
+from src.domain.ports import ConfigSource, ModelFactory, ResultStore, RunRegistry
 from src.infrastructure.model_configs import (
     LIGHTGBM,
     frozen_overrides,
     load_model_config,
 )
-from src.infrastructure.model_factory import make_forecaster
 
 TEST_PERIOD = "test"
 # Setting that fixes the length of training once early stopping is gone.
@@ -130,16 +127,6 @@ def unlocked(config: dict[str, Any]) -> dict[str, Any]:
     return {**config, "allow_test": True}
 
 
-def baseline_model(name: str, config: dict[str, Any]) -> Forecaster:
-    """The baseline called ``name`` among the configured seasonal-naive and mean baselines."""
-    candidates = [SeasonalNaive(season) for season in config["baselines"]["seasons"]]
-    candidates.append(SeasonalMean(config["baselines"]["mean_weeks"]))
-    by_name = {model.name: model for model in candidates}
-    if name not in by_name:
-        raise ValueError(f"Unknown baseline '{name}'; known: {sorted(by_name)}.")
-    return by_name[name]
-
-
 def evaluate_baseline(
     run: PlannedRun,
     config: dict[str, Any],
@@ -166,25 +153,16 @@ def refit_and_evaluate(
     panel: pd.DataFrame,
     results: ResultStore,
     registry: RunRegistry,
-    results_dir: Path,
+    models: ModelFactory,
 ) -> RunOutcome:
     """Refit on every date up to the validation end, then forecast all test origins.
 
     The harness fits on the rows dated up to the validation end (its refit
     policy for the test period); the forecaster gets no validation panel, so
     nothing is early-stopped and the scalers are fitted on the same dates.
-    ``results_dir`` receives the model's training log and summary; it is the
-    directory of ``results``.
     """
     model_config = refit_model_config(run.model, run.refit_epochs)
-    forecaster = make_forecaster(
-        model_config,
-        run.group,
-        run.name,
-        feature_config,
-        validation_panel=None,
-        results_dir=results_dir,
-    )
+    forecaster = models.create(model_config, run.group, run.name, feature_config)
     backtest = run_backtest(
         forecaster,
         panel,

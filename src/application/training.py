@@ -7,7 +7,6 @@ each model family only when it is used (see there).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -16,9 +15,8 @@ from src.application.backtest import run_backtest
 from src.domain.configuration import apply_overrides
 from src.domain.evaluation import BacktestResult
 from src.domain.forecaster import Forecaster
-from src.domain.ports import ResultStore, RunRegistry
+from src.domain.ports import ModelFactory, ResultStore, RunRegistry
 from src.infrastructure.model_configs import load_model_config
-from src.infrastructure.model_factory import make_forecaster
 
 
 @dataclass(frozen=True)
@@ -60,11 +58,11 @@ def train_and_evaluate(
     results: ResultStore,
     references: ResultStore,
     registry: RunRegistry,
+    models: ModelFactory,
     seed: int | None = None,
     period: str = "val",
     overrides: dict[str, Any] | None = None,
     run_name: str | None = None,
-    results_dir: Path | None = None,
 ) -> RunOutcome:
     """Fit on the train period (early stopping on ``panel``'s validation origins), then score.
 
@@ -77,19 +75,16 @@ def train_and_evaluate(
         results: Store of this run's predictions and scores.
         references: Store of the official baseline scores used for the gains.
         registry: The run registry (always the main one).
+        models: Builds the forecaster of the model configuration.
         seed: Seed of this run; ``None`` keeps ``config["seed"]``.
         period: Evaluated period.
         overrides: Dotted-path model settings to replace (tuning grid).
         run_name: Name of the run; defaults to ``{model}_{group}`` (+ ``_seed{seed}``).
-        results_dir: Where the model writes its training log, summary and
-            figure (default ``paths.results``); the same directory as ``results``.
     """
     run_name = run_name or run_name_for(model, group, seed)
     run_config = config if seed is None else {**config, "seed": seed}
     model_config = apply_overrides(load_model_config(model), overrides or {})
-    forecaster = make_forecaster(
-        model_config, group, run_name, feature_config, panel, results_dir
-    )
+    forecaster = models.create(model_config, group, run_name, feature_config, panel)
     backtest = run_backtest(
         forecaster,
         panel,

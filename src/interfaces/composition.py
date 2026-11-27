@@ -10,8 +10,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from src.domain.ports import ConfigSource, PanelSource, ResultStore, RunRegistry
+from src.domain.ports import (
+    ConfigSource,
+    ModelFactory,
+    PanelSource,
+    ResultStore,
+    RunRegistry,
+)
 from src.infrastructure.model_configs import YamlConfigSource
+from src.infrastructure.model_factory import RegistryModelFactory
 from src.infrastructure.panel_store import ParquetPanelSource
 from src.infrastructure.paths import PROJECT_ROOT
 from src.infrastructure.result_store import FileResultStore
@@ -41,3 +48,8 @@ def panel_source() -> PanelSource:
 def config_source() -> ConfigSource:
     """Model settings from configs/models/ and configs/final/."""
     return YamlConfigSource()
+
+
+def model_factory(results_dir: Path | None = None) -> ModelFactory:
+    """Models registered by name; they write their training files under ``results_dir``."""
+    return RegistryModelFactory(results_dir)

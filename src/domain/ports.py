@@ -1,4 +1,4 @@
-"""Ports: what the use cases need from storage and from the run log.
+"""Ports: what the use cases need from storage, the run log and the model factory.
 
 Each port is an abstract class named after what a use case asks for (store a
 backtest, read a stored score table, register a run), never after a file
@@ -14,6 +14,7 @@ from typing import Any
 import pandas as pd
 
 from src.domain.evaluation import BacktestResult
+from src.domain.forecaster import Forecaster
 
 
 class ResultStore(ABC):
@@ -74,3 +75,22 @@ class ConfigSource(ABC):
     @abstractmethod
     def final_config(self, model: str) -> dict[str, Any]:
         """Frozen settings of ``model`` with how they were chosen (``selection``, ``refit``)."""
+
+
+class ModelFactory(ABC):
+    """Builds the forecaster that a model configuration names."""
+
+    @abstractmethod
+    def create(
+        self,
+        model_config: dict[str, Any],
+        group: str,
+        run_name: str,
+        feature_config: dict[str, Any],
+        validation_panel: pd.DataFrame | None = None,
+    ) -> Forecaster:
+        """The forecaster of ``model_config``; no ``validation_panel`` means no early stopping.
+
+        Raises:
+            ValueError: if no model of that name is registered.
+        """
