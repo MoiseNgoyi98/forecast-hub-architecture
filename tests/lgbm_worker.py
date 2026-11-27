@@ -24,7 +24,7 @@ from src.domain.periods import evaluation_origins, get_periods
 from src.domain.schema import columns_with
 from src.infrastructure.lgbm import LightGBMForecaster, all_pairs, window_features
 from tests.feature_fixtures import FEATURE_CONFIG, HORIZON, make_feature_panel
-from tests.synthetic import SYNTHETIC_CONFIG
+from tests.synthetic import SYNTHETIC_CONFIG, file_stores
 
 GROUP = "B"
 MODEL_CONFIG = {
@@ -115,7 +115,7 @@ def refit_on_train_and_val(panel: pd.DataFrame, results_dir: Path) -> dict:
         panel,
         "test",
         {**SYNTHETIC_CONFIG, "allow_test": True},
-        output_dir=results_dir,
+        **file_stores(results_dir),
     )
     return {
         "rounds": int(forecaster.summary["epochs"]),
@@ -134,7 +134,11 @@ def main(results_dir: Path, output: Path) -> None:
         MODEL_CONFIG, FEATURE_CONFIG, GROUP, "lgbm_test", validation_panel, results_dir
     )
     result = run_backtest(
-        forecaster, validation_panel, "val", SYNTHETIC_CONFIG, output_dir=results_dir
+        forecaster,
+        validation_panel,
+        "val",
+        SYNTHETIC_CONFIG,
+        **file_stores(results_dir),
     )
     registered = pd.read_csv(results_dir / "runs" / "runs.csv").iloc[-1]
     summary = pd.read_csv(

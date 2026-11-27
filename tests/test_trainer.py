@@ -34,7 +34,7 @@ from tests.feature_fixtures import (
     fit_pipeline,
     make_feature_panel,
 )
-from tests.synthetic import SYNTHETIC_CONFIG
+from tests.synthetic import SYNTHETIC_CONFIG, file_stores
 
 GROUP = "B"
 SEED = SYNTHETIC_CONFIG["seed"]
@@ -240,7 +240,7 @@ def test_harness_predictions_match_the_fast_path(
         validation_panel,
         "val",
         SYNTHETIC_CONFIG,
-        output_dir=tmp_path / "results",
+        **file_stores(tmp_path / "results"),
     )
     run_dir = tmp_path / "models" / f"{name}_test"
     assert (run_dir / "best.pt").exists()

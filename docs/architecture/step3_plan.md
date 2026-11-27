@@ -65,7 +65,7 @@ One commit each; after each: ruff, `lint-imports`, the full suite
 | # | Content | Application -> infrastructure after it | ADR |
 |---|---------|---------------------------------------:|-----|
 | 3.0 | Training golden master and panel-build golden master (tests only). | 11 | |
-| 3.1 | Ports `ResultStore`, `RunRegistry` in `domain/ports.py`; adapters `FileResultStore`, `CsvRunRegistry` (wrapping `run_registry.py`, including the code-version checks used by the refit); `run_backtest`, `fill_best_naive_gain`, `train_and_evaluate` and the refit use cases receive them; composition root `interfaces/composition.py`; scripts and tests updated (tests can pass in-memory fakes). | 7 | 0005 |
+| 3.1 | Ports `ResultStore`, `RunRegistry` in `domain/ports.py`; adapters `FileResultStore`, `CsvRunRegistry` (wrapping `run_registry.py`, including the code-version checks used by the refit); `run_backtest`, `fill_best_naive_gain`, `train_and_evaluate` and the refit use cases receive them; composition root `interfaces/composition.py`; scripts and tests updated (tests can pass in-memory fakes). | 7 (done: 6, see the decision log) | 0005 |
 | 3.2 | Ports `PanelSource`, `ConfigSource`; adapters over `panel_store.py` and `config.py`; diagnostics and refit receive them. | 4 | 0005 |
 | 3.3 | `Registry` + `ModelFactory` port; models and baselines registered by name; `make_forecaster` and `baseline_model` become registry look-ups. | 2 | 0006 |
 | 3.4 | `ExperimentBuilder` and `Experiment`; training, refit, golden master and scripts build their runs through it. **Contract switched to the hexagonal rule**; the frameworks contract checks indirect imports again (application can no longer reach a framework). | 0 | 0007 |

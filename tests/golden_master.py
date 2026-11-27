@@ -46,6 +46,8 @@ from src.infrastructure.model_configs import frozen_overrides, load_model_config
 from src.infrastructure.model_factory import make_forecaster
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
+from src.infrastructure.result_store import FileResultStore
+from tests.synthetic import file_stores
 
 GOLDEN_DIR = Path(__file__).parent / "golden"
 PERIOD = "val"
@@ -130,16 +132,14 @@ def score_period(
 
     The gains read the stored baseline scores, as in the original runs.
     """
-    results_dir = PROJECT_ROOT / config["paths"]["results"]
     return run_backtest(
         model,
         panel,
         PERIOD,
         config,
+        **file_stores(output_dir),
         baseline=config["evaluation"]["baseline_model"],
-        output_dir=output_dir,
-        reference_dir=results_dir / "metrics",
-        registry_path=output_dir / "runs" / "runs.csv",
+        references=FileResultStore(PROJECT_ROOT / config["paths"]["results"]),
     )
 
 

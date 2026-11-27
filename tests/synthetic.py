@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from src.domain.schema import PANEL_COLUMNS
+from src.infrastructure.result_store import FileResultStore
+from src.infrastructure.run_registry import CsvRunRegistry
 
 SYNTHETIC_CONFIG: dict[str, Any] = {
     "paths": {"results": "results", "models": "models"},
@@ -58,3 +61,11 @@ def make_synthetic_panel(seed: int = 0, first_date: str = FIRST_DATE) -> pd.Data
         frames.append(frame)
     panel = pd.concat(frames, ignore_index=True)
     return panel.astype({name: spec.dtype for name, spec in PANEL_COLUMNS.items()})
+
+
+def file_stores(root: Path) -> dict[str, Any]:
+    """Result store and run registry under ``root`` (registry in ``root/runs/runs.csv``)."""
+    return {
+        "results": FileResultStore(root),
+        "registry": CsvRunRegistry(root / "runs" / "runs.csv"),
+    }

@@ -43,6 +43,7 @@ from src.application.refit import (
 from src.infrastructure.config import load_config, load_feature_config
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH, TEST_CONFIG_PATH
+from src.interfaces.composition import result_store, run_registry
 
 SHOWN_COLUMNS = ["h", "mae", "rmse", "wape", "mase", "gain_vs_naive"]
 
@@ -70,9 +71,7 @@ def metrics_path(results_dir: Path, run_name: str) -> Path:
     return results_dir / "metrics" / f"{run_name}_{TEST_PERIOD}.csv"
 
 
-def run_one(
-    run: PlannedRun, config: dict, results_dir: Path, registry_path: Path
-) -> None:
+def run_one(run: PlannedRun, config: dict, results_dir: Path) -> None:
     """Evaluate one planned run in this process, with the test lock open in memory."""
     logging.basicConfig(
         level=logging.INFO, format="%(levelname)s %(name)s: %(message)s"
@@ -82,16 +81,18 @@ def run_one(
     # LightGBM through its params); the baselines are deterministic.
     test_config = unlocked(config)
     panel = load_panel(test_config)
+    results, registry = result_store(config, results_dir), run_registry(config)
     if run.is_baseline:
-        result = evaluate_baseline(run, test_config, panel, results_dir, registry_path)
+        result = evaluate_baseline(run, test_config, panel, results, registry)
     else:
         outcome = refit_and_evaluate(
             run,
             test_config,
             load_feature_config(),
             panel,
+            results,
+            registry,
             results_dir,
-            registry_path,
         )
         result = outcome.backtest
         print(
@@ -113,18 +114,19 @@ def launch(run: PlannedRun) -> None:
 def main() -> None:
     args = parse_args()
     test_plan_config = load_config(TEST_CONFIG_PATH)
-    authorize_test_access(args.unlock_test, test_plan_config["freeze_tag"])
-
     config = load_config(BASE_CONFIG_PATH)
+    authorize_test_access(
+        args.unlock_test, test_plan_config["freeze_tag"], run_registry(config)
+    )
+
     plan = evaluation_plan(test_plan_config, config)
     results_dir = PROJECT_ROOT / test_plan_config["results_dir"]
-    registry_path = PROJECT_ROOT / config["paths"]["results"] / "runs" / "runs.csv"
 
     if args.only is not None:
         runs = {run.name: run for run in plan}
         if args.only not in runs:
             raise SystemExit(f"'{args.only}' is not in the test plan.")
-        run_one(runs[args.only], config, results_dir, registry_path)
+        run_one(runs[args.only], config, results_dir)
         return
 
     # Rebuild every refit configuration before the first run, so that a frozen
@@ -151,7 +153,7 @@ def main() -> None:
             launch(run)
         # The baselines' own best-naive gain needs every seasonal-naive score first.
         if run == baselines[-1]:
-            fill_best_naive_gain(TEST_PERIOD, config, results_dir)
+            fill_best_naive_gain(TEST_PERIOD, config, result_store(config, results_dir))
     print(f"\nTest evaluation finished in {time.perf_counter() - start:.1f} s.")
 
 

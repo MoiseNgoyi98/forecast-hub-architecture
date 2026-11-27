@@ -17,10 +17,17 @@ from src.domain.evaluation import METRIC_ORDER, PREDICTION_ORDER
 from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
 from src.domain.metrics import validate_predictions
 from src.domain.periods import evaluation_origins, get_periods
+from src.domain.ports import ResultStore, RunRegistry
 from src.domain.schema import CLOSED_FLAG, columns_with
 from src.infrastructure.plotting.style import GROUP_LINESTYLES, model_color, run_style
+from src.infrastructure.result_store import FileResultStore
 from src.infrastructure.run_registry import REGISTRY_COLUMNS
-from tests.synthetic import SYNTHETIC_CONFIG, SYNTHETIC_SERIES, make_synthetic_panel
+from tests.synthetic import (
+    SYNTHETIC_CONFIG,
+    SYNTHETIC_SERIES,
+    file_stores,
+    make_synthetic_panel,
+)
 
 HORIZON = SYNTHETIC_CONFIG["output_length"]
 
@@ -85,7 +92,7 @@ def test_spy_model_sees_only_allowed_inputs(
     panel: pd.DataFrame, tmp_path: Path
 ) -> None:
     spy = SpyForecaster()
-    result = run_backtest(spy, panel, "val", SYNTHETIC_CONFIG, output_dir=tmp_path)
+    result = run_backtest(spy, panel, "val", SYNTHETIC_CONFIG, **file_stores(tmp_path))
 
     assert spy.origins == list(evaluation_origins("val", SYNTHETIC_CONFIG))
     assert spy.fit_last_date == get_periods(SYNTHETIC_CONFIG)["train"][1]
@@ -94,7 +101,7 @@ def test_spy_model_sees_only_allowed_inputs(
 
 def test_only_is_closed_flag_reaches_fit(panel: pd.DataFrame, tmp_path: Path) -> None:
     spy = SpyForecaster()
-    run_backtest(spy, panel, "val", SYNTHETIC_CONFIG, output_dir=tmp_path)
+    run_backtest(spy, panel, "val", SYNTHETIC_CONFIG, **file_stores(tmp_path))
     assert len(columns_with("flag")) > 1  # otherwise the check below is vacuous
     assert set(spy.fit_columns) & set(columns_with("flag")) == {CLOSED_FLAG}
     assert "sales" in spy.fit_columns
@@ -104,7 +111,7 @@ def test_only_is_closed_flag_reaches_fit(panel: pd.DataFrame, tmp_path: Path) ->
 def test_test_period_is_locked(panel: pd.DataFrame, tmp_path: Path) -> None:
     spy = SpyForecaster()
     with pytest.raises(PermissionError):
-        run_backtest(spy, panel, "test", SYNTHETIC_CONFIG, output_dir=tmp_path)
+        run_backtest(spy, panel, "test", SYNTHETIC_CONFIG, **file_stores(tmp_path))
     assert spy.fit_last_date is None  # nothing was fitted
     assert not (tmp_path / "predictions").exists()
 
@@ -112,7 +119,11 @@ def test_test_period_is_locked(panel: pd.DataFrame, tmp_path: Path) -> None:
 def test_incomplete_forecast_is_rejected(panel: pd.DataFrame, tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="one row per series"):
         run_backtest(
-            IncompleteForecaster(), panel, "val", SYNTHETIC_CONFIG, output_dir=tmp_path
+            IncompleteForecaster(),
+            panel,
+            "val",
+            SYNTHETIC_CONFIG,
+            **file_stores(tmp_path),
         )
 
 
@@ -120,7 +131,7 @@ def test_actuals_and_mask_come_from_the_panel(
     panel: pd.DataFrame, tmp_path: Path
 ) -> None:
     result = run_backtest(
-        SpyForecaster(), panel, "val", SYNTHETIC_CONFIG, output_dir=tmp_path
+        SpyForecaster(), panel, "val", SYNTHETIC_CONFIG, **file_stores(tmp_path)
     )
     actuals = panel.assign(family=panel["family"].astype(str)).rename(
         columns={"date": "target_date"}
@@ -134,7 +145,9 @@ def test_actuals_and_mask_come_from_the_panel(
 
 
 def test_written_files_and_columns(panel: pd.DataFrame, tmp_path: Path) -> None:
-    run_backtest(SeasonalNaive(7), panel, "val", SYNTHETIC_CONFIG, output_dir=tmp_path)
+    run_backtest(
+        SeasonalNaive(7), panel, "val", SYNTHETIC_CONFIG, **file_stores(tmp_path)
+    )
 
     predictions = pd.read_csv(tmp_path / "predictions" / "naive_lag7_val.csv")
     assert list(predictions.columns) == PREDICTION_ORDER
@@ -172,14 +185,24 @@ def write_fake_lag364(metrics_dir: Path) -> None:
 
 def test_gains_read_the_baseline_metrics(panel: pd.DataFrame, tmp_path: Path) -> None:
     baseline = run_backtest(
-        SeasonalNaive(7), panel, "val", SYNTHETIC_CONFIG, "naive_lag7", tmp_path
+        SeasonalNaive(7),
+        panel,
+        "val",
+        SYNTHETIC_CONFIG,
+        baseline="naive_lag7",
+        **file_stores(tmp_path),
     )
     assert (baseline.metrics["gain_vs_naive"] == 0.0).all()
     assert baseline.metrics["gain_vs_best_naive"].isna().all()  # filled later
     write_fake_lag364(tmp_path / "metrics")
 
     spy = run_backtest(
-        SpyForecaster(), panel, "val", SYNTHETIC_CONFIG, "naive_lag7", tmp_path
+        SpyForecaster(),
+        panel,
+        "val",
+        SYNTHETIC_CONFIG,
+        baseline="naive_lag7",
+        **file_stores(tmp_path),
     ).metrics.set_index("h")
     lag7_wape = baseline.metrics.set_index("h")["wape"]
     assert spy["gain_vs_naive"].to_numpy() == pytest.approx(
@@ -198,10 +221,15 @@ def test_fill_best_naive_gain_for_the_baselines(
     panel: pd.DataFrame, tmp_path: Path
 ) -> None:
     run_backtest(
-        SeasonalNaive(7), panel, "val", SYNTHETIC_CONFIG, "naive_lag7", tmp_path
+        SeasonalNaive(7),
+        panel,
+        "val",
+        SYNTHETIC_CONFIG,
+        baseline="naive_lag7",
+        **file_stores(tmp_path),
     )
     write_fake_lag364(tmp_path / "metrics")
-    fill_best_naive_gain("val", SYNTHETIC_CONFIG, tmp_path)
+    fill_best_naive_gain("val", SYNTHETIC_CONFIG, FileResultStore(tmp_path))
 
     lag7 = pd.read_csv(tmp_path / "metrics" / "naive_lag7_val.csv").set_index("h")
     lag364 = pd.read_csv(tmp_path / "metrics" / "naive_lag364_val.csv").set_index("h")
@@ -215,18 +243,33 @@ def test_fill_best_naive_gain_for_the_baselines(
 
 def test_missing_naive_metrics_raise(panel: pd.DataFrame, tmp_path: Path) -> None:
     run_backtest(
-        SeasonalNaive(7), panel, "val", SYNTHETIC_CONFIG, "naive_lag7", tmp_path
+        SeasonalNaive(7),
+        panel,
+        "val",
+        SYNTHETIC_CONFIG,
+        baseline="naive_lag7",
+        **file_stores(tmp_path),
     )
     with pytest.raises(FileNotFoundError, match="naive_lag364"):
         run_backtest(
-            SpyForecaster(), panel, "val", SYNTHETIC_CONFIG, "naive_lag7", tmp_path
+            SpyForecaster(),
+            panel,
+            "val",
+            SYNTHETIC_CONFIG,
+            baseline="naive_lag7",
+            **file_stores(tmp_path),
         )
 
 
 def test_missing_baseline_metrics_raise(panel: pd.DataFrame, tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match="naive_lag7"):
         run_backtest(
-            SpyForecaster(), panel, "val", SYNTHETIC_CONFIG, "naive_lag7", tmp_path
+            SpyForecaster(),
+            panel,
+            "val",
+            SYNTHETIC_CONFIG,
+            baseline="naive_lag7",
+            **file_stores(tmp_path),
         )
 
 
@@ -245,8 +288,12 @@ def test_run_style_follows_model_and_group() -> None:
 
 def test_every_run_is_registered(panel: pd.DataFrame, tmp_path: Path) -> None:
     registry = tmp_path / "runs" / "runs.csv"
-    run_backtest(SeasonalNaive(7), panel, "val", SYNTHETIC_CONFIG, output_dir=tmp_path)
-    run_backtest(SpyForecaster(), panel, "val", SYNTHETIC_CONFIG, output_dir=tmp_path)
+    run_backtest(
+        SeasonalNaive(7), panel, "val", SYNTHETIC_CONFIG, **file_stores(tmp_path)
+    )
+    run_backtest(
+        SpyForecaster(), panel, "val", SYNTHETIC_CONFIG, **file_stores(tmp_path)
+    )
     runs = pd.read_csv(registry)
     assert list(runs.columns) == REGISTRY_COLUMNS
     assert list(runs["run_name"]) == ["naive_lag7", "spy"]
@@ -254,3 +301,63 @@ def test_every_run_is_registered(panel: pd.DataFrame, tmp_path: Path) -> None:
     assert (runs["device"] == "cpu").all()
     assert (runs["total_s"] >= runs["train_s"] + runs["inference_s"] - 0.02).all()
     assert runs["subset_hash"].str.len().eq(12).all()
+
+
+class MemoryResultStore(ResultStore):
+    """Results kept in a dict: a backtest needs no file system."""
+
+    def __init__(self) -> None:
+        self.tables: dict[tuple[str, str, str], pd.DataFrame] = {}
+
+    def save_backtest(self, result, model_name: str, period: str) -> None:
+        self.tables[(model_name, period, "")] = result.metrics
+        self.tables[(model_name, period, "_by_h")] = result.metrics_by_h
+
+    def metrics(self, model_name: str, period: str, suffix: str = "") -> pd.DataFrame:
+        if (model_name, period, suffix) not in self.tables:
+            raise FileNotFoundError(model_name)
+        return self.tables[(model_name, period, suffix)].copy()
+
+    def replace_metrics(self, table, model_name: str, period: str, suffix: str = ""):
+        self.tables[(model_name, period, suffix)] = table
+
+
+class MemoryRunRegistry(RunRegistry):
+    def __init__(self) -> None:
+        self.rows: list[dict[str, Any]] = []
+
+    def append(self, row: dict[str, Any]) -> None:
+        self.rows.append(row)
+
+    def require_committed_sources(self) -> None:
+        """Nothing to check in memory."""
+
+    def tags_at_head(self) -> list[str] | None:
+        return None
+
+
+def test_backtest_runs_on_in_memory_ports(panel: pd.DataFrame) -> None:
+    """The use case reaches storage only through its ports: no file is involved."""
+    results, registry = MemoryResultStore(), MemoryRunRegistry()
+    baseline = run_backtest(
+        SeasonalNaive(7), panel, "val", SYNTHETIC_CONFIG, results, registry,
+        baseline="naive_lag7",
+    )  # fmt: skip
+    # Same fake second baseline as write_fake_lag364, built in memory.
+    for suffix in ("", "_by_h"):
+        table = results.metrics("naive_lag7", "val", suffix)
+        factor = table["h"].map(lambda h: 0.5 if h == 7 else 2.0)
+        lag364 = table.assign(model="naive_lag364", wape=table["wape"] * factor)
+        results.replace_metrics(lag364, "naive_lag364", "val", suffix)
+    fill_best_naive_gain("val", SYNTHETIC_CONFIG, results)
+    spy = run_backtest(
+        SpyForecaster(), panel, "val", SYNTHETIC_CONFIG, results, registry,
+        baseline="naive_lag7",
+    )  # fmt: skip
+    assert [row["run_name"] for row in registry.rows] == ["naive_lag7", "spy"]
+    stored = results.metrics("naive_lag7", "val")
+    assert stored.loc[stored["h"] == 7, "gain_vs_best_naive"].item() == pytest.approx(
+        -1.0
+    )
+    assert (baseline.metrics["wape"] == stored["wape"]).all()
+    assert spy.metrics["gain_vs_best_naive"].notna().all()

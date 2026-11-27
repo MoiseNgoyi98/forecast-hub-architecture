@@ -1,0 +1,31 @@
+"""Composition root: the adapters the use cases run with.
+
+The use cases receive their ports as arguments (src/domain/ports.py). This
+module builds the file-based adapters from the configuration, so that the
+scripts, and later the command line and the API, wire them in one place.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from src.domain.ports import ResultStore, RunRegistry
+from src.infrastructure.paths import PROJECT_ROOT
+from src.infrastructure.result_store import FileResultStore
+from src.infrastructure.run_registry import CsvRunRegistry
+
+
+def main_results_dir(config: dict[str, Any]) -> Path:
+    """The main results directory (``paths.results``)."""
+    return PROJECT_ROOT / config["paths"]["results"]
+
+
+def result_store(config: dict[str, Any], directory: Path | None = None) -> ResultStore:
+    """Results stored under ``directory``; the main results directory by default."""
+    return FileResultStore(directory or main_results_dir(config))
+
+
+def run_registry(config: dict[str, Any]) -> RunRegistry:
+    """The registry of every run, kept in the main results directory."""
+    return CsvRunRegistry(main_results_dir(config) / "runs" / "runs.csv")

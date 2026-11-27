@@ -33,6 +33,7 @@ from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.infrastructure.plotting.style import model_color, style_axes
 from src.infrastructure.run_registry import require_clean_worktree
 from src.infrastructure.torch.seed import set_seed
+from src.interfaces.composition import result_store, run_registry
 
 PERIOD = "val"
 SHOWN_COLUMNS = [
@@ -92,6 +93,7 @@ def main() -> None:
     set_seed(config["seed"])
     panel = load_panel(config)
     baseline = config["evaluation"]["baseline_model"]
+    results, registry = result_store(config), run_registry(config)
 
     # The reference baseline runs first: the gain of the others is read from its files.
     models = sorted(
@@ -101,19 +103,23 @@ def main() -> None:
     by_h, runtimes = {}, {}
     for model in models:
         start = time.perf_counter()
-        result = run_backtest(model, panel, PERIOD, config, baseline=baseline)
+        result = run_backtest(
+            model, panel, PERIOD, config, results, registry, baseline=baseline
+        )
         runtimes[model.name] = time.perf_counter() - start
         by_h[model.name] = result.metrics_by_h
         n_origins = result.predictions["origin_date"].nunique()
 
     # A baseline's gain vs the best baseline needs every baseline's scores first.
-    fill_best_naive_gain(PERIOD, config)
+    fill_best_naive_gain(PERIOD, config, results)
 
     # The seasonal mean is a stronger simple comparison, scored against the stored
     # naive references like any other model.
     mean_model = SeasonalMean(config["baselines"]["mean_weeks"])
     start = time.perf_counter()
-    result = run_backtest(mean_model, panel, PERIOD, config, baseline=baseline)
+    result = run_backtest(
+        mean_model, panel, PERIOD, config, results, registry, baseline=baseline
+    )
     runtimes[mean_model.name] = time.perf_counter() - start
     by_h[mean_model.name] = result.metrics_by_h
     metrics_dir = PROJECT_ROOT / config["paths"]["results"] / "metrics"

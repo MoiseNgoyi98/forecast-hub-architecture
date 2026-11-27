@@ -32,7 +32,8 @@ from src.domain.schema import columns_with
 from src.infrastructure.config import load_config
 from src.infrastructure.feature_store import load_pipeline
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT, TEST_CONFIG_PATH
-from src.infrastructure.run_registry import append_run, read_registry
+from src.infrastructure.result_store import FileResultStore
+from src.infrastructure.run_registry import CsvRunRegistry, append_run, read_registry
 from tests.feature_fixtures import FEATURE_CONFIG, make_feature_panel
 from tests.synthetic import SYNTHETIC_CONFIG
 from tests.test_runinfo import make_repo
@@ -73,11 +74,16 @@ def test_script_refuses_without_unlock_flag() -> None:
     assert "pass --unlock-test" in result.stderr
 
 
+def repo_registry(repo_root: Path) -> CsvRunRegistry:
+    """A run registry whose code-version checks read the git repository at ``repo_root``."""
+    return CsvRunRegistry(repo_root / "runs.csv", repo_root=repo_root)
+
+
 def test_access_refused_without_unlock(tmp_path: Path) -> None:
     make_repo(tmp_path)
     git(tmp_path, "tag", FREEZE_TAG)
     with pytest.raises(SystemExit, match="--unlock-test"):
-        authorize_test_access(False, FREEZE_TAG, tmp_path)
+        authorize_test_access(False, FREEZE_TAG, repo_registry(tmp_path))
 
 
 def test_access_refused_with_dirty_source_tree(tmp_path: Path) -> None:
@@ -85,13 +91,13 @@ def test_access_refused_with_dirty_source_tree(tmp_path: Path) -> None:
     git(tmp_path, "tag", FREEZE_TAG)
     (tmp_path / "src" / "model.py").write_text("x = 2\n")
     with pytest.raises(SystemExit, match="uncommitted source change"):
-        authorize_test_access(True, FREEZE_TAG, tmp_path)
+        authorize_test_access(True, FREEZE_TAG, repo_registry(tmp_path))
 
 
 def test_access_refused_without_tag(tmp_path: Path) -> None:
     make_repo(tmp_path)
     with pytest.raises(SystemExit, match="does not point at HEAD"):
-        authorize_test_access(True, FREEZE_TAG, tmp_path)
+        authorize_test_access(True, FREEZE_TAG, repo_registry(tmp_path))
 
 
 def test_access_refused_when_tag_is_on_an_older_commit(tmp_path: Path) -> None:
@@ -100,13 +106,13 @@ def test_access_refused_when_tag_is_on_an_older_commit(tmp_path: Path) -> None:
     (tmp_path / "src" / "model.py").write_text("x = 2\n")
     git(tmp_path, "commit", "-q", "-am", "change after the freeze")
     with pytest.raises(SystemExit, match="does not point at HEAD"):
-        authorize_test_access(True, FREEZE_TAG, tmp_path)
+        authorize_test_access(True, FREEZE_TAG, repo_registry(tmp_path))
 
 
 def test_access_granted_on_clean_tagged_commit(tmp_path: Path) -> None:
     make_repo(tmp_path)
     git(tmp_path, "tag", FREEZE_TAG)
-    authorize_test_access(True, FREEZE_TAG, tmp_path)
+    authorize_test_access(True, FREEZE_TAG, repo_registry(tmp_path))
 
 
 def test_base_config_keeps_the_test_locked(base_config: dict) -> None:
@@ -211,11 +217,10 @@ def evaluate_synthetic_plan(panel: pd.DataFrame, root: Path) -> dict:
     Results go to ``root/results``, the registry to ``root/runs.csv``.
     """
     config = synthetic_test_config(root)
-    results_dir, registry = root / "results", root / "runs.csv"
+    results_dir = root / "results"
+    results, registry = FileResultStore(results_dir), CsvRunRegistry(root / "runs.csv")
     for name in ("naive_lag7", "naive_lag364"):
-        evaluate_baseline(
-            PlannedRun(name, name, 0), config, panel, results_dir, registry
-        )
+        evaluate_baseline(PlannedRun(name, name, 0), config, panel, results, registry)
     run = PlannedRun("gru_B_refit_seed0", "gru", 0, "B", REFIT_EPOCHS)
     real_loader = refit.load_model_config
     with pytest.MonkeyPatch.context() as patch:
@@ -228,7 +233,7 @@ def evaluate_synthetic_plan(panel: pd.DataFrame, root: Path) -> dict:
             ),
         )
         outcome = refit_and_evaluate(
-            run, config, FEATURE_CONFIG, panel, results_dir, registry
+            run, config, FEATURE_CONFIG, panel, results, registry, results_dir
         )
     return outcome.summary
 

@@ -31,6 +31,7 @@ from src.infrastructure.model_configs import TRAINABLE_MODELS
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.infrastructure.run_registry import require_clean_worktree
+from src.interfaces.composition import result_store, run_registry
 
 PERIOD = "val"
 SHOWN_COLUMNS = [
@@ -95,17 +96,23 @@ def main() -> None:
 
     start = time.perf_counter()
     panel = load_panel(config)
+    results_dir = PROJECT_ROOT / args.results_dir if args.results_dir else None
     outcome = train_and_evaluate(
         args.model,
         group,
         config,
         feature_config,
         panel,
+        # Tuning and ablation runs store elsewhere but compare with, and register
+        # in, the main results.
+        results=result_store(config, results_dir),
+        references=result_store(config),
+        registry=run_registry(config),
         seed=args.seed,
         period=PERIOD,
         overrides=dict(parse_override(text) for text in args.overrides),
         run_name=args.run_name,
-        results_dir=PROJECT_ROOT / args.results_dir if args.results_dir else None,
+        results_dir=results_dir,
     )
     summary = outcome.summary
 

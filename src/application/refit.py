@@ -23,6 +23,7 @@ from src.domain.baselines import SeasonalMean, SeasonalNaive
 from src.domain.configuration import apply_overrides
 from src.domain.evaluation import BacktestResult
 from src.domain.forecaster import Forecaster
+from src.domain.ports import ResultStore, RunRegistry
 from src.infrastructure.config import load_config
 from src.infrastructure.model_configs import (
     FINAL_CONFIG_DIR,
@@ -31,8 +32,6 @@ from src.infrastructure.model_configs import (
     load_model_config,
 )
 from src.infrastructure.model_factory import make_forecaster
-from src.infrastructure.paths import PROJECT_ROOT
-from src.infrastructure.run_registry import require_clean_worktree, tags_at_head
 
 TEST_PERIOD = "test"
 # Setting that fixes the length of training once early stopping is gone.
@@ -108,9 +107,7 @@ def refit_model_config(model: str, epochs: int) -> dict[str, Any]:
     return apply_overrides(load_model_config(model), overrides)
 
 
-def authorize_test_access(
-    unlock: bool, freeze_tag: str, repo_root: Path = PROJECT_ROOT
-) -> None:
+def authorize_test_access(unlock: bool, freeze_tag: str, registry: RunRegistry) -> None:
     """Refuse unless the test is explicitly unlocked on a clean, tagged commit.
 
     The tag marks the commit on which every setting was frozen; a clean source
@@ -122,8 +119,8 @@ def authorize_test_access(
     """
     if not unlock:
         raise SystemExit("Test evaluation refused: pass --unlock-test.")
-    require_clean_worktree(repo_root)
-    tags = tags_at_head(repo_root)
+    registry.require_committed_sources()
+    tags = registry.tags_at_head()
     if tags is None or freeze_tag not in tags:
         raise SystemExit(
             f"Test evaluation refused: the tag '{freeze_tag}' does not point at HEAD."
@@ -149,18 +146,18 @@ def evaluate_baseline(
     run: PlannedRun,
     config: dict[str, Any],
     panel: pd.DataFrame,
-    results_dir: Path,
-    registry_path: Path,
+    results: ResultStore,
+    registry: RunRegistry,
 ) -> BacktestResult:
-    """Score one baseline on the test origins; gains read the test baselines in ``results_dir``."""
+    """Score one baseline on the test origins; gains read the test baselines in ``results``."""
     return run_backtest(
         baseline_model(run.name, config),
         panel,
         TEST_PERIOD,
         config,
+        results,
+        registry,
         baseline=config["evaluation"]["baseline_model"],
-        output_dir=results_dir,
-        registry_path=registry_path,
     )
 
 
@@ -169,14 +166,17 @@ def refit_and_evaluate(
     config: dict[str, Any],
     feature_config: dict[str, Any],
     panel: pd.DataFrame,
+    results: ResultStore,
+    registry: RunRegistry,
     results_dir: Path,
-    registry_path: Path,
 ) -> RunOutcome:
     """Refit on every date up to the validation end, then forecast all test origins.
 
     The harness fits on the rows dated up to the validation end (its refit
     policy for the test period); the forecaster gets no validation panel, so
     nothing is early-stopped and the scalers are fitted on the same dates.
+    ``results_dir`` receives the model's training log and summary; it is the
+    directory of ``results``.
     """
     model_config = refit_model_config(run.model, run.refit_epochs)
     forecaster = make_forecaster(
@@ -192,8 +192,8 @@ def refit_and_evaluate(
         panel,
         TEST_PERIOD,
         {**config, "seed": run.seed},
+        results,
+        registry,
         baseline=config["evaluation"]["baseline_model"],
-        output_dir=results_dir,
-        registry_path=registry_path,
     )
     return RunOutcome(run.name, backtest, training_summary(forecaster))

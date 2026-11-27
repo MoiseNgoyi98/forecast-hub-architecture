@@ -1,0 +1,67 @@
+# ADR 0005: Repository ports for results and the run registry
+
+- Status: accepted (results and run registry); extended by the panel and
+  configuration sources and the model store in later sub-steps
+- Date: 2026-11-27
+
+## Context
+
+The backtest use case wrote and read files itself (audit problem P4): it
+wrote five CSV files per run, read the stored scores of the baselines to
+compute the gains, rewrote the baselines' score tables, and appended to the
+run registry, choosing every path from `PROJECT_ROOT` and the configuration.
+The training and refit use cases did the same for their reference and
+registry paths, and the refit called the git checks of the registry module
+directly. Four of the 11 application -> infrastructure dependencies left by
+ADR 0002 came from this. Testing a use case meant writing to a temporary
+directory and reading CSV files back.
+
+## Decision
+
+Two ports in `src/domain/ports.py`, named after what the use cases ask for:
+
+- `ResultStore`: `save_backtest(result, model, period)`,
+  `metrics(model, period, suffix)` (a stored score table; fails if the model
+  was not scored), `replace_metrics(table, model, period, suffix)`;
+- `RunRegistry`: `append(row)`, `require_committed_sources()`,
+  `tags_at_head()` (the registry records the commit of every run, so it also
+  answers whether the code is exactly a commit).
+
+Adapters in infrastructure: `FileResultStore(root)` (the CSV layout and
+formats moved unchanged from the use case: `date_format="%Y-%m-%d"` for the
+backtest files, plain `to_csv` when a score table is replaced) and
+`CsvRunRegistry(path, repo_root)` over the existing registry functions.
+
+The use cases receive the ports as arguments: `run_backtest(..., results,
+registry, baseline, references)`, `fill_best_naive_gain(period, config,
+results)`, `train_and_evaluate(..., results, references, registry, ...)`,
+`evaluate_baseline(..., results, registry)`,
+`refit_and_evaluate(..., results, registry, results_dir)`,
+`authorize_test_access(unlock, freeze_tag, registry)`. The composition root
+`src/interfaces/composition.py` builds the file adapters from the
+configuration (`result_store`, `run_registry`); scripts take them from there,
+tests use the file adapters in a temporary directory or in-memory fakes.
+
+## Alternatives considered
+
+- **Keep path parameters with defaults** (the previous design): the use cases
+  would still depend on `PROJECT_ROOT` and the CSV layout, and the hexagonal
+  contract could never hold.
+- **One generic repository with `read(key)` / `write(key, frame)`**: it would
+  only rename file paths; the use cases would still decide the layout.
+- **A separate port for the git checks** (source control): the checks exist
+  only to make a registered run traceable to a commit, so they stay with the
+  registry; a second port would add wiring without a second implementation.
+
+## Consequences
+
+- The backtest, training and refit use cases no longer import
+  `infrastructure.paths` or `infrastructure.run_registry`; 6 application ->
+  infrastructure dependencies remain (from 11).
+- A backtest can run on in-memory ports
+  (`tests/test_backtest.py::test_backtest_runs_on_in_memory_ports`).
+- Stored files are byte-for-byte those of before: the CSV calls moved
+  unchanged, the golden master scores are compared on the same tables.
+- The models still receive a `results_dir` for their own training files (log,
+  summary, figure, checkpoint); the model store and the training observers
+  move those behind ports in later sub-steps.

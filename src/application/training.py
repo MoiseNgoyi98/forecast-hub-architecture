@@ -16,9 +16,9 @@ from src.application.backtest import run_backtest
 from src.domain.configuration import apply_overrides
 from src.domain.evaluation import BacktestResult
 from src.domain.forecaster import Forecaster
+from src.domain.ports import ResultStore, RunRegistry
 from src.infrastructure.model_configs import load_model_config
 from src.infrastructure.model_factory import make_forecaster
-from src.infrastructure.paths import PROJECT_ROOT
 
 
 @dataclass(frozen=True)
@@ -57,6 +57,9 @@ def train_and_evaluate(
     config: dict[str, Any],
     feature_config: dict[str, Any],
     panel: pd.DataFrame,
+    results: ResultStore,
+    references: ResultStore,
+    registry: RunRegistry,
     seed: int | None = None,
     period: str = "val",
     overrides: dict[str, Any] | None = None,
@@ -71,18 +74,19 @@ def train_and_evaluate(
         config: Base configuration.
         feature_config: Feature configuration.
         panel: Panel from ``load_panel``.
+        results: Store of this run's predictions and scores.
+        references: Store of the official baseline scores used for the gains.
+        registry: The run registry (always the main one).
         seed: Seed of this run; ``None`` keeps ``config["seed"]``.
         period: Evaluated period.
         overrides: Dotted-path model settings to replace (tuning grid).
         run_name: Name of the run; defaults to ``{model}_{group}`` (+ ``_seed{seed}``).
-        results_dir: Where predictions, metrics and figures go (default
-            ``paths.results``). The run is always registered in the main registry
-            and compared with the baselines stored in the main results.
+        results_dir: Where the model writes its training log, summary and
+            figure (default ``paths.results``); the same directory as ``results``.
     """
     run_name = run_name or run_name_for(model, group, seed)
     run_config = config if seed is None else {**config, "seed": seed}
     model_config = apply_overrides(load_model_config(model), overrides or {})
-    main_results = PROJECT_ROOT / config["paths"]["results"]
     forecaster = make_forecaster(
         model_config, group, run_name, feature_config, panel, results_dir
     )
@@ -91,9 +95,9 @@ def train_and_evaluate(
         panel,
         period,
         run_config,
+        results,
+        registry,
         baseline=config["evaluation"]["baseline_model"],
-        output_dir=results_dir,
-        reference_dir=main_results / "metrics",
-        registry_path=main_results / "runs" / "runs.csv",
+        references=references,
     )
     return RunOutcome(run_name, backtest, training_summary(forecaster))

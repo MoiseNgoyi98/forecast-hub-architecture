@@ -1,0 +1,60 @@
+"""Ports: what the use cases need from storage and from the run log.
+
+Each port is an abstract class named after what a use case asks for (store a
+backtest, read a stored score table, register a run), never after a file
+layout. Adapters in src/infrastructure implement them; the use cases receive
+them as arguments, so the application layer names no file and no library.
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from typing import Any
+
+import pandas as pd
+
+from src.domain.evaluation import BacktestResult
+
+
+class ResultStore(ABC):
+    """Stored outputs of backtests: predictions and score tables."""
+
+    @abstractmethod
+    def save_backtest(
+        self, result: BacktestResult, model_name: str, period: str
+    ) -> None:
+        """Store the predictions and every score table of one backtest."""
+
+    @abstractmethod
+    def metrics(self, model_name: str, period: str, suffix: str = "") -> pd.DataFrame:
+        """A stored score table: ``suffix`` "" for h = 7, 14, 28, "_by_h" for every h.
+
+        Raises:
+            FileNotFoundError: if the model was not scored on ``period``.
+        """
+
+    @abstractmethod
+    def replace_metrics(
+        self, table: pd.DataFrame, model_name: str, period: str, suffix: str = ""
+    ) -> None:
+        """Overwrite a stored score table (used to complete the baselines' gains)."""
+
+
+class RunRegistry(ABC):
+    """The append-only log of evaluated runs and the code version behind them."""
+
+    @abstractmethod
+    def append(self, row: dict[str, Any]) -> None:
+        """Register one run as current; earlier runs of the same name and period are superseded."""
+
+    @abstractmethod
+    def require_committed_sources(self) -> None:
+        """Stop unless the source code is exactly a commit (official runs, test evaluation).
+
+        Raises:
+            SystemExit: if the code version cannot be read or a source file has a change.
+        """
+
+    @abstractmethod
+    def tags_at_head(self) -> list[str] | None:
+        """Tags of the commit that runs; None when the code version cannot be read."""

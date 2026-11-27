@@ -16,6 +16,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
 
+from src.domain.ports import RunRegistry
 from src.infrastructure.paths import PROJECT_ROOT
 
 SUBSET_CONFIG_PATH = PROJECT_ROOT / "configs" / "subset.yaml"
@@ -227,3 +228,20 @@ def require_clean_worktree(repo_root: Path = PROJECT_ROOT) -> None:
             f"Official run refused: {len(changes)} uncommitted source change(s) "
             f"({', '.join(SOURCE_PATHS)}). Commit first, then rerun."
         )
+
+
+class CsvRunRegistry(RunRegistry):
+    """The run registry as one CSV file, with the git checks of the repository."""
+
+    def __init__(self, path: Path, repo_root: Path = PROJECT_ROOT) -> None:
+        self.path = path
+        self.repo_root = repo_root
+
+    def append(self, row: dict[str, Any]) -> None:
+        append_run(row, self.path)
+
+    def require_committed_sources(self) -> None:
+        require_clean_worktree(self.repo_root)
+
+    def tags_at_head(self) -> list[str] | None:
+        return tags_at_head(self.repo_root)

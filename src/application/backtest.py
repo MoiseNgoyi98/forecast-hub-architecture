@@ -1,15 +1,15 @@
-"""Backtest use case: fit a model, forecast every origin of a period, score, write.
+"""Backtest use case: fit a model, forecast every origin of a period, score, store.
 
 The rules it applies (input cutting, checks, actuals, score tables) are those
-of src/domain/evaluation.py; this module adds the run itself, the result files
-and the run registry entry.
+of src/domain/evaluation.py; this module adds the run itself. Results and the
+run registry entry go through the ports of src/domain/ports.py, so the use
+case never touches a file.
 """
 
 from __future__ import annotations
 
 import logging
 import time
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -30,30 +30,24 @@ from src.domain.evaluation import (
 from src.domain.forecaster import Forecaster
 from src.domain.metrics import validate_predictions
 from src.domain.periods import evaluation_origins, get_periods, slice_period
-from src.infrastructure.paths import PROJECT_ROOT
-from src.infrastructure.run_registry import append_run
+from src.domain.ports import ResultStore, RunRegistry
 
 logger = logging.getLogger(__name__)
 
 
 def baseline_wape(
-    baseline: str, period: str, metrics_dir: Path, suffix: str
+    baseline: str, period: str, store: ResultStore, suffix: str
 ) -> pd.Series:
-    """WAPE per h of a baseline that was evaluated before, read from its metrics file."""
-    path = metrics_dir / f"{baseline}_{period}{suffix}.csv"
-    if not path.exists():
-        raise FileNotFoundError(
-            f"Run the baseline '{baseline}' on '{period}' first: {path}."
-        )
-    return pd.read_csv(path).set_index("h")["wape"]
+    """WAPE per h of a baseline that was evaluated before (fails if it was not)."""
+    return store.metrics(baseline, period, suffix).set_index("h")["wape"]
 
 
 def best_naive_wape(
-    naive_models: list[str], period: str, metrics_dir: Path, suffix: str
+    naive_models: list[str], period: str, store: ResultStore, suffix: str
 ) -> pd.Series:
     """Lowest stored WAPE per h among the seasonal-naive baselines."""
     wapes = pd.concat(
-        [baseline_wape(name, period, metrics_dir, suffix) for name in naive_models],
+        [baseline_wape(name, period, store, suffix) for name in naive_models],
         axis=1,
     )
     return wapes.min(axis=1)
@@ -64,28 +58,28 @@ def run_backtest(
     panel: pd.DataFrame,
     period: str,
     config: dict[str, Any],
+    results: ResultStore,
+    registry: RunRegistry,
     baseline: str | None = None,
-    output_dir: Path | None = None,
-    reference_dir: Path | None = None,
-    registry_path: Path | None = None,
+    references: ResultStore | None = None,
 ) -> BacktestResult:
-    """Fit ``model``, forecast every origin of ``period``, score and write the results.
+    """Fit ``model``, forecast every origin of ``period``, score and store the results.
 
     Args:
         model: The forecaster to evaluate.
         panel: The panel from :func:`src.infrastructure.panel_store.load_panel`.
         period: ``"val"`` or ``"test"``; test raises while ``allow_test`` is false.
         config: The base configuration.
-        baseline: Model name whose WAPE gives ``gain_vs_naive``. Its metrics
-            files must already exist, unless it is ``model`` itself. When it is
+        results: Where the predictions and score tables are stored.
+        registry: The run registry that records this run.
+        baseline: Model name whose WAPE gives ``gain_vs_naive``. Its scores
+            must already be stored, unless it is ``model`` itself. When it is
             given, ``gain_vs_best_naive`` is also computed from the stored
-            metrics of ``evaluation.naive_models``, except for those baselines
+            scores of ``evaluation.naive_models``, except for those baselines
             themselves (see :func:`fill_best_naive_gain`).
-        output_dir: Results root; defaults to ``paths.results``.
-        reference_dir: Metrics directory of the stored baselines used for the
-            gains; defaults to ``output_dir``'s metrics (tuning runs write
-            elsewhere but compare with the official baselines).
-        registry_path: Run registry; defaults to ``output_dir/runs/runs.csv``.
+        references: Store of the baselines' scores used for the gains;
+            defaults to ``results`` (tuning runs store elsewhere but compare
+            with the official baselines).
     """
     # slice_period enforces the test lock before anything is fitted or forecast.
     targets = slice_period(panel, period, config)
@@ -120,8 +114,7 @@ def run_backtest(
     )
     validate_predictions(predictions, horizon)
 
-    results_dir = output_dir or PROJECT_ROOT / config["paths"]["results"]
-    metrics_dir = reference_dir or results_dir / "metrics"
+    stored_baselines = references or results
     scales = train_mase_scales(panel, config)
     context = {
         "model": model.name,
@@ -140,11 +133,11 @@ def run_backtest(
         }
         if baseline is not None and baseline != model.name:
             references["gain_vs_naive"] = baseline_wape(
-                baseline, period, metrics_dir, suffix
+                baseline, period, stored_baselines, suffix
             )
         if baseline is not None and model.name not in naive_models:
             references["gain_vs_best_naive"] = best_naive_wape(
-                naive_models, period, metrics_dir, suffix
+                naive_models, period, stored_baselines, suffix
             )
         tables[suffix] = score_table(
             predictions, horizons, scales, references, context, horizon
@@ -163,8 +156,8 @@ def run_backtest(
             predictions, config["horizons"], "store_nbr", context, horizon
         ),
     )
-    write_results(result, model.name, period, results_dir)
-    append_run(
+    results.save_backtest(result, model.name, period)
+    registry.append(
         {
             "run_name": model.name,
             "period": period,
@@ -178,44 +171,23 @@ def run_backtest(
             "config_hash": context["config_hash"],
             # Neural models add architecture, group, device, size and epochs.
             **model.run_info(),
-        },
-        registry_path or results_dir / "runs" / "runs.csv",
+        }
     )
     return result
 
 
-def write_results(
-    result: BacktestResult, model_name: str, period: str, results_dir: Path
-) -> None:
-    """Write predictions and score tables as CSV under ``results_dir``."""
-    stem = f"{model_name}_{period}"
-    files = {
-        results_dir / "predictions" / f"{stem}.csv": result.predictions,
-        results_dir / "metrics" / f"{stem}.csv": result.metrics,
-        results_dir / "metrics" / f"{stem}_by_h.csv": result.metrics_by_h,
-        results_dir / "metrics" / f"{stem}_by_family.csv": result.by_family,
-        results_dir / "metrics" / f"{stem}_by_store.csv": result.by_store,
-    }
-    for path, table in files.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        table.to_csv(path, index=False, date_format="%Y-%m-%d")
-    logger.info("Wrote %d files for %s.", len(files), stem)
-
-
 def fill_best_naive_gain(
-    period: str, config: dict[str, Any], output_dir: Path | None = None
+    period: str, config: dict[str, Any], results: ResultStore
 ) -> None:
-    """Write ``gain_vs_best_naive`` into the stored metrics of the naive baselines.
+    """Store ``gain_vs_best_naive`` in the score tables of the naive baselines.
 
     A baseline's own gain needs the scores of every baseline, so it can only
     be filled once all of them have been evaluated on ``period``.
     """
-    metrics_dir = (output_dir or PROJECT_ROOT / config["paths"]["results"]) / "metrics"
     naive_models = config["evaluation"]["naive_models"]
     for suffix in ("", "_by_h"):
-        best = best_naive_wape(naive_models, period, metrics_dir, suffix)
+        best = best_naive_wape(naive_models, period, results, suffix)
         for name in naive_models:
-            path = metrics_dir / f"{name}_{period}{suffix}.csv"
-            table = pd.read_csv(path)
+            table = results.metrics(name, period, suffix)
             table["gain_vs_best_naive"] = 1 - table["wape"] / table["h"].map(best)
-            table.to_csv(path, index=False)
+            results.replace_metrics(table, name, period, suffix)
