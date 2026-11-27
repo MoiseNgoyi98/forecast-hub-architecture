@@ -1,0 +1,46 @@
+# Dependency rules of src/, checked by `lint-imports` and tests/test_architecture.py.
+# Design: docs/architecture/step2_plan.md, section 3.
+
+[importlinter]
+root_package = src
+include_external_packages = True
+
+[importlinter:contract:layers]
+name = Layers: interfaces > application > infrastructure > domain
+type = layers
+layers =
+    src.interfaces
+    src.application
+    src.infrastructure
+    src.domain
+
+[importlinter:contract:domain-pure]
+name = Domain: no framework, no file or process access
+type = forbidden
+source_modules =
+    src.domain
+forbidden_modules =
+    torch
+    lightgbm
+    sklearn
+    matplotlib
+    yaml
+    pyarrow
+    pathlib
+    os
+    io
+    csv
+    shutil
+    glob
+    subprocess
+
+[importlinter:contract:frameworks-in-adapters]
+name = Application and interfaces: no ML or plotting framework
+type = forbidden
+source_modules =
+    src.application
+    src.interfaces
+forbidden_modules =
+    torch
+    lightgbm
+    matplotlib
