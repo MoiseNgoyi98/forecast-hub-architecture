@@ -21,7 +21,7 @@ One Parquet file per model, `forecasts_{run}.parquet`, 14,000 rows each
 | `forecasts_lgbm_B_seed42.parquet` | LightGBM, group B, seed 42, frozen settings of `configs/final/lgbm.yaml` | refitted on train (see below) |
 
 Columns are those of the harness predictions (`attach_actuals` in
-`src/eval/backtest.py`): `origin_date, store_nbr, family, h, target_date,
+`src/domain/evaluation.py`): `origin_date, store_nbr, family, h, target_date,
 y_true, y_pred, model, mask`; `mask` = 0 on closed days (13,950 scored rows of
 14,000 per file).
 

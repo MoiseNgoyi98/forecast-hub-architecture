@@ -7,9 +7,9 @@ import pandas as pd
 import pytest
 
 from src.domain.baselines import SeasonalMean, SeasonalNaive
+from src.domain.evaluation import cut_inputs
 from src.domain.metrics import wape
 from src.domain.periods import evaluation_origins
-from src.eval.backtest import cut_inputs
 from tests.synthetic import SYNTHETIC_CONFIG, make_synthetic_panel
 
 

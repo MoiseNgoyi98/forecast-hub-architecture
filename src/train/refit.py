@@ -17,10 +17,11 @@ from typing import Any
 
 import pandas as pd
 
+from src.application.backtest import run_backtest
 from src.domain.baselines import SeasonalMean, SeasonalNaive
 from src.domain.configuration import apply_overrides
+from src.domain.evaluation import BacktestResult
 from src.domain.forecaster import Forecaster
-from src.eval.backtest import BacktestResult, run_backtest
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import PROJECT_ROOT
 from src.infrastructure.run_registry import require_clean_worktree, tags_at_head

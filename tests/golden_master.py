@@ -28,18 +28,18 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from src.application.backtest import run_backtest
 from src.domain.configuration import apply_overrides
-from src.domain.forecaster import Forecaster
-from src.domain.metrics import validate_predictions
-from src.domain.periods import evaluation_origins, slice_period
-from src.eval.backtest import (
+from src.domain.evaluation import (
     SERIES_KEYS,
     BacktestResult,
     attach_actuals,
     check_forecast,
     cut_inputs,
-    run_backtest,
 )
+from src.domain.forecaster import Forecaster
+from src.domain.metrics import validate_predictions
+from src.domain.periods import evaluation_origins, slice_period
 from src.infrastructure.config import load_config, load_feature_config
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT

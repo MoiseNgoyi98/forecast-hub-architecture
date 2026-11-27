@@ -1,4 +1,7 @@
-"""Tests for the evaluation harness in src/eval/backtest.py on a synthetic panel."""
+"""Tests for the evaluation harness on a synthetic panel.
+
+Rules in src/domain/evaluation.py, the run in src/application/backtest.py.
+"""
 
 from __future__ import annotations
 
@@ -9,17 +12,13 @@ import pandas as pd
 import pytest
 
 from src.analysis.style import GROUP_LINESTYLES, model_color, run_style
+from src.application.backtest import fill_best_naive_gain, run_backtest
 from src.domain.baselines import SeasonalNaive
+from src.domain.evaluation import METRIC_ORDER, PREDICTION_ORDER
 from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
 from src.domain.metrics import validate_predictions
 from src.domain.periods import evaluation_origins, get_periods
 from src.domain.schema import CLOSED_FLAG, columns_with
-from src.eval.backtest import (
-    METRIC_ORDER,
-    PREDICTION_ORDER,
-    fill_best_naive_gain,
-    run_backtest,
-)
 from src.infrastructure.run_registry import REGISTRY_COLUMNS
 from tests.synthetic import SYNTHETIC_CONFIG, SYNTHETIC_SERIES, make_synthetic_panel
 

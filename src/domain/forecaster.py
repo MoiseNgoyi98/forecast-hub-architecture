@@ -1,6 +1,6 @@
 """Port shared by every forecasting model.
 
-The evaluation harness (src/eval/backtest.py) cuts the inputs and joins the
+The evaluation harness (src/domain/evaluation.py) cuts the inputs and joins the
 actuals itself, so a model only ever receives what was known at the origin
 (principle P2) and never sees the values it is scored on.
 """

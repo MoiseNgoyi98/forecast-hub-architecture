@@ -29,7 +29,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.eval.backtest import fill_best_naive_gain
+from src.application.backtest import fill_best_naive_gain
 from src.infrastructure.config import load_config, load_feature_config
 from src.infrastructure.panel_store import load_panel
 from src.infrastructure.paths import BASE_CONFIG_PATH

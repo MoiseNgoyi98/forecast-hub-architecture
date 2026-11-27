@@ -1,4 +1,4 @@
-"""Tests for the LightGBM reference model (src/models/lgbm.py).
+"""Tests for the LightGBM reference model (src/infrastructure/lgbm.py).
 
 Feature construction is plain NumPy and is tested here. Every check that calls
 LightGBM runs in a separate process (tests/lgbm_worker.py): this test session
@@ -19,8 +19,8 @@ import pytest
 from src.domain.features import arrays_for_group
 from src.domain.periods import evaluation_origins
 from src.domain.schema import columns_with
+from src.infrastructure.lgbm import all_pairs, window_features
 from src.infrastructure.paths import PROJECT_ROOT
-from src.models.lgbm import all_pairs, window_features
 from tests.feature_fixtures import (
     FEATURE_CONFIG,
     HORIZON,
@@ -144,7 +144,7 @@ def test_training_rows_are_subsampled(worker: dict) -> None:
 def test_running_lightgbm_does_not_import_pytorch() -> None:
     """The LightGBM path of the run helper never loads PyTorch."""
     code = (
-        "import sys; import src.train.run as run; import src.models.lgbm; "
+        "import sys; import src.train.run as run; import src.infrastructure.lgbm; "
         "print('torch' in sys.modules, run.TRAINABLE_MODELS)"
     )
     output = subprocess.run(

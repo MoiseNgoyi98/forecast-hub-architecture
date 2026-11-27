@@ -14,9 +14,10 @@ from typing import Any
 
 import pandas as pd
 
+from src.application.backtest import run_backtest
 from src.domain.configuration import apply_overrides
+from src.domain.evaluation import BacktestResult
 from src.domain.forecaster import Forecaster
-from src.eval.backtest import BacktestResult, run_backtest
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import PROJECT_ROOT
 
@@ -56,7 +57,7 @@ def make_forecaster(
 ) -> Forecaster:
     """The forecaster of ``model_config``; ``validation_panel`` None means no early stopping."""
     if model_config["model"]["name"] == LIGHTGBM:
-        from src.models.lgbm import LightGBMForecaster
+        from src.infrastructure.lgbm import LightGBMForecaster
 
         return LightGBMForecaster(
             model_config["model"],
