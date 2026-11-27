@@ -71,7 +71,7 @@ Python 3.11.17, torch 2.15.0, lightgbm 4.7.0, numpy 2.4.6, pandas 3.1.1
 | Configuration hash of each saved network = the hash in `results/runs/runs.csv` | exact |
 | Validation MAE, RMSE, WAPE, MASE, scored rows (h = 7, 14, 28 and h = 1 ... 28) of the baselines vs `results/metrics/` | exact |
 | Same scores of `gru_B` and `transformer_B` vs `results/metrics/` | relative 1e-6 (stored scores come from MPS; observed gap 4.9e-8) |
-| LightGBM refit: golden forecasts and validation scores vs `results/metrics/` (marked `slow`, about 90 s) | exact |
+| LightGBM refit: golden forecasts and validation scores vs `results/metrics/` (marked `slow`, about 90 s; run with `pytest -m ""`) | exact |
 
 The tests need `data/processed/panel.parquet` and `models/`, which are not
 under version control; without them they are skipped.

@@ -78,8 +78,9 @@ change.
 - The test relies on `data/processed/` and `models/`, which are not under
   version control; on a checkout without them it is skipped.
 - The full suite takes about 145 s instead of 25 s (about 35 s for the fast
-  golden tests, 90 s for the LightGBM refit); `pytest -m "not slow"` leaves
-  out the refit.
+  golden tests, 90 s for the LightGBM refit). `pytest.ini` leaves out the
+  `slow` tests by default (306 tests, about 40 s); `pytest -m ""` runs the full
+  suite, which is required before every commit.
 - The fixtures depend on library versions (`requirements.txt`); a version
   upgrade that changes the floats is a deliberate rebuild, not a silent one.
 - The refit `gru_B_refit_seed42` forecasts validation days it was trained on;
