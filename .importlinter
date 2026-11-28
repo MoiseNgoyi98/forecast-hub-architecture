@@ -68,3 +68,16 @@ forbidden_modules =
 # The composition root builds the adapters, which load the frameworks lazily;
 # entry points never import a framework themselves.
 allow_indirect_imports = true
+
+[importlinter:contract:reporting]
+name = Reporting: no ML or plotting framework, directly or indirectly
+type = forbidden
+source_modules =
+    src.infrastructure.reporting
+# Generated documents and data files are text: they never load a model
+# framework or draw a figure (figures are written by src.infrastructure.plotting).
+forbidden_modules =
+    torch
+    lightgbm
+    sklearn
+    matplotlib

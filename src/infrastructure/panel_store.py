@@ -59,3 +59,6 @@ class ParquetPanelSource(PanelSource):
 
     def load(self, config: dict[str, Any]) -> pd.DataFrame:
         return load_panel(config, self.path)
+
+    def save(self, panel: pd.DataFrame, config: dict[str, Any]) -> None:
+        panel.to_parquet(self.path or panel_path(config), index=False)

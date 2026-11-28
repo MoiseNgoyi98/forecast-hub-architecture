@@ -73,6 +73,10 @@ class PanelSource(ABC):
     def load(self, config: dict[str, Any]) -> pd.DataFrame:
         """The panel; every row after the validation end is dropped while ``allow_test`` is false."""
 
+    @abstractmethod
+    def save(self, panel: pd.DataFrame, config: dict[str, Any]) -> None:
+        """Store a newly built panel in place of the current one."""
+
 
 class ConfigSource(ABC):
     """Model settings: searched on validation, then frozen for the final refit."""

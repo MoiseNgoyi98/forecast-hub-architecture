@@ -10,12 +10,22 @@ TRAIN period with :func:`restrict_to_period` first.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 TRAIN_KEYS = ["date", "store_nbr", "family"]
+WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+
+@dataclass(frozen=True)
+class AuditReport:
+    """The audit numbers (``summary``, JSON-like) and tables by name."""
+
+    summary: dict[str, Any]
+    tables: dict[str, pd.DataFrame | pd.Series]
 
 
 def restrict_to_period(df: pd.DataFrame, start: str, end: str) -> pd.DataFrame:

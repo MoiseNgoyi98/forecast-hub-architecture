@@ -2,16 +2,10 @@
 
 from __future__ import annotations
 
-import importlib.util
-
 from src.infrastructure.paths import PROJECT_ROOT
+from src.infrastructure.reporting.data_card import EXTERNAL_VARIABLES_SECTION
 
-SCRIPT_PATH = PROJECT_ROOT / "scripts" / "build_panel.py"
-spec = importlib.util.spec_from_file_location("build_panel", SCRIPT_PATH)
-build_panel = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(build_panel)
-
-SECTION = build_panel.EXTERNAL_VARIABLES_SECTION
+SECTION = EXTERNAL_VARIABLES_SECTION
 # The fields every external or auxiliary variable must document.
 REQUIRED_FIELDS = (
     "source",
@@ -41,6 +35,6 @@ def test_section_documents_every_field_for_each_variable() -> None:
 
 def test_data_card_contains_the_generated_section() -> None:
     # The card is rebuilt only with the panel; this keeps the committed card
-    # identical to what scripts/build_panel.py would write.
+    # identical to what the build-panel command would write.
     card = (PROJECT_ROOT / "docs" / "data_card.md").read_text(encoding="utf-8")
     assert "\n".join(SECTION) in card
