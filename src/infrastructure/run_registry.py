@@ -248,6 +248,13 @@ class CsvRunRegistry(RunRegistry):
     def tags_at_head(self) -> list[str] | None:
         return tags_at_head(self.repo_root)
 
+    def rows(self) -> pd.DataFrame:
+        if not self.path.exists():
+            raise FileNotFoundError(
+                f"No run registry at {self.path}: run the baselines or a model first."
+            )
+        return pd.read_csv(self.path)
+
     def total_seconds(self, run_name: str, period: str) -> float:
         runs = pd.read_csv(self.path)
         current = runs.loc[

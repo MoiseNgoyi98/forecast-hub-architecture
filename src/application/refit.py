@@ -3,25 +3,32 @@
 The plan is pre-registered in configs/test.yaml (docs/protocol.md, "Test
 evaluation (pre-registered)"). Every learned model is refitted once per seed on
 all dates up to the validation end, with its frozen settings and a fixed number
-of epochs (boosting rounds), then frozen for every test origin. Only
-scripts/evaluate_test.py opens the test lock, in memory, after
+of epochs (boosting rounds), then frozen for every test origin. Only the
+``evaluate-test`` command opens the test lock, in memory, after
 :func:`authorize_test_access` has passed; configs/base.yaml keeps
 ``allow_test: false``.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
 import pandas as pd
 
-from src.application.backtest import run_backtest
+from src.application.backtest import fill_best_naive_gain, run_backtest
 from src.application.experiments import ExperimentBuilder
 from src.application.training import RunOutcome, training_summary
 from src.domain.baselines import baseline_model
 from src.domain.evaluation import BacktestResult
-from src.domain.ports import ConfigSource, ModelFactory, ResultStore, RunRegistry
+from src.domain.ports import (
+    ConfigSource,
+    ModelFactory,
+    ResultStore,
+    RunLauncher,
+    RunRegistry,
+)
 
 TEST_PERIOD = "test"
 
@@ -182,3 +189,83 @@ def refit_and_evaluate(
         baseline=config["evaluation"]["baseline_model"],
     )
     return RunOutcome(run.name, backtest, training_summary(forecaster))
+
+
+def evaluate_planned_run(
+    run: PlannedRun,
+    config: dict[str, Any],
+    feature_config: dict[str, Any],
+    panel: pd.DataFrame,
+    results: ResultStore,
+    registry: RunRegistry,
+    models: ModelFactory,
+    configs: ConfigSource,
+) -> tuple[BacktestResult, dict[str, Any] | None]:
+    """Score one planned run; a learned run is refitted first (its summary is returned).
+
+    ``config`` and ``panel`` carry the test period: the caller opened the lock
+    after :func:`authorize_test_access`.
+    """
+    if run.is_baseline:
+        return evaluate_baseline(run, config, panel, results, registry), None
+    outcome = refit_and_evaluate(
+        run, config, feature_config, panel, results, registry, models, configs
+    )
+    return outcome.backtest, outcome.summary
+
+
+def _silent(message: str) -> None:
+    """Default progress: nothing is shown."""
+
+
+def run_test_evaluation(
+    plan: list[PlannedRun],
+    config: dict[str, Any],
+    launcher: RunLauncher,
+    results: ResultStore,
+    configs: ConfigSource,
+    location: str,
+    resume: bool = False,
+    progress: Callable[[str], None] = _silent,
+) -> None:
+    """Evaluate every planned run once, each in its own process: baselines first.
+
+    Every refit configuration is rebuilt before the first run, so that a frozen
+    file that no longer matches its selection fails before any test score
+    exists. Call only after :func:`authorize_test_access`.
+
+    Args:
+        plan: The pre-registered runs (:func:`evaluation_plan`).
+        config: The base configuration (the lock stays closed here).
+        launcher: Evaluates one planned run in its own process.
+        results: The test results.
+        configs: Frozen model settings.
+        location: How the test results are named in the refusal message.
+        resume: Continue an interrupted evaluation, skipping the stored runs.
+        progress: Receives one line per run started or skipped.
+
+    Raises:
+        SystemExit: if test results exist and ``resume`` is not set.
+    """
+    for run in plan:
+        if not run.is_baseline:
+            refit_model_config(run.model, run.refit_epochs, configs)
+    done = [run for run in plan if results.has_metrics(run.name, TEST_PERIOD)]
+    if done and not resume:
+        raise SystemExit(
+            f"{len(done)} test run(s) already have results in {location}. The test "
+            "period is evaluated once: use --resume after an interruption only."
+        )
+
+    progress(f"{len(plan)} test runs")
+    baselines = [run for run in plan if run.is_baseline]
+    learned = [run for run in plan if not run.is_baseline]
+    for run in baselines + learned:
+        if results.has_metrics(run.name, TEST_PERIOD):
+            progress(f"skip {run.name} (results exist)")
+        else:
+            progress(f"run {run.name}")
+            launcher.launch_test(run.name)
+        # The baselines' own best-naive gain needs every seasonal-naive score first.
+        if run == baselines[-1]:
+            fill_best_naive_gain(TEST_PERIOD, config, results)

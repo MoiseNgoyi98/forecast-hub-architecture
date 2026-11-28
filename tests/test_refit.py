@@ -1,8 +1,9 @@
 """Tests for the final refit and the guarded test evaluation (src/application/refit.py).
 
-Synthetic data only: no test checks the real test period. No test runs
-scripts/evaluate_test.py with --unlock-test against this repository, because
-on the tagged commit that would start the real test evaluation.
+Synthetic data only: no test checks the real test period. No test runs the
+evaluate-test command (or scripts/evaluate_test.py) with --unlock-test against
+this repository, because on the tagged commit that would start the real test
+evaluation.
 """
 
 from __future__ import annotations
@@ -313,7 +314,7 @@ def test_test_runs_are_scored_and_registered(refit_runs: dict) -> None:
 
 
 def test_lightgbm_test_run_never_loads_pytorch() -> None:
-    """The script and the LightGBM refit path must not load PyTorch's OpenMP runtime.
+    """The command and the LightGBM refit path must not load PyTorch's OpenMP runtime.
 
     With both runtimes in one process, LightGBM training ends in a segmentation fault.
     """
@@ -322,6 +323,7 @@ def test_lightgbm_test_run_never_loads_pytorch() -> None:
         "spec = importlib.util.spec_from_file_location("
         "'evaluate_test', 'scripts/evaluate_test.py')\n"
         "spec.loader.exec_module(importlib.util.module_from_spec(spec))\n"
+        "import src.interfaces.commands.holdout\n"
         "from src.application.refit import refit_model_config\n"
         "from src.infrastructure.model_configs import YamlConfigSource\n"
         "from src.infrastructure.model_factory import RegistryModelFactory\n"

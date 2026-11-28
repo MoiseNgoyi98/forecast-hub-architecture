@@ -51,10 +51,10 @@ class MemoryRunRegistry(RunRegistry):
     """Registered rows in a list; every row is current."""
 
     def __init__(self) -> None:
-        self.rows: list[dict[str, Any]] = []
+        self.registered: list[dict[str, Any]] = []
 
     def append(self, row: dict[str, Any]) -> None:
-        self.rows.append(row)
+        self.registered.append(row)
 
     def require_committed_sources(self) -> None:
         """Nothing to check in memory."""
@@ -62,10 +62,15 @@ class MemoryRunRegistry(RunRegistry):
     def tags_at_head(self) -> list[str] | None:
         return None
 
+    def rows(self) -> pd.DataFrame:
+        if not self.registered:
+            raise FileNotFoundError("no run registered")
+        return pd.DataFrame(self.registered)
+
     def total_seconds(self, run_name: str, period: str) -> float:
         rows = [
             row
-            for row in self.rows
+            for row in self.registered
             if row["run_name"] == run_name and row["period"] == period
         ]
         if len(rows) != 1:
@@ -76,11 +81,18 @@ class MemoryRunRegistry(RunRegistry):
 class RecordingLauncher(RunLauncher):
     """Records the runs it is asked to start; ``train`` may store their results."""
 
-    def __init__(self, train=None) -> None:
+    def __init__(self, train=None, evaluate=None) -> None:
         self.runs: list[TrainingRun] = []
+        self.test_runs: list[str] = []
         self.train = train
+        self.evaluate = evaluate
 
     def launch(self, run: TrainingRun) -> None:
         self.runs.append(run)
         if self.train is not None:
             self.train(run)
+
+    def launch_test(self, run_name: str) -> None:
+        self.test_runs.append(run_name)
+        if self.evaluate is not None:
+            self.evaluate(run_name)

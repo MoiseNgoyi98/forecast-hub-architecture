@@ -96,6 +96,14 @@ class RunRegistry(ABC):
         """Tags of the commit that runs; None when the code version cannot be read."""
 
     @abstractmethod
+    def rows(self) -> pd.DataFrame:
+        """Every registered run, current or not, in registration order.
+
+        Raises:
+            FileNotFoundError: if no run was registered yet.
+        """
+
+    @abstractmethod
     def total_seconds(self, run_name: str, period: str) -> float:
         """Seconds of the current run of that name (training + forecasting + scoring).
 
@@ -185,6 +193,14 @@ class RunLauncher(ABC):
     @abstractmethod
     def launch(self, run: TrainingRun) -> None:
         """Train and score ``run``; returns once its results and registry row are stored.
+
+        Raises:
+            Exception: if the run fails (the adapter's own error).
+        """
+
+    @abstractmethod
+    def launch_test(self, run_name: str) -> None:
+        """Evaluate one planned run of the test plan in its own process.
 
         Raises:
             Exception: if the run fails (the adapter's own error).

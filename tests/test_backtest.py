@@ -321,7 +321,7 @@ def test_backtest_runs_on_in_memory_ports(panel: pd.DataFrame) -> None:
         SpyForecaster(), panel, "val", SYNTHETIC_CONFIG, results, registry,
         baseline="naive_lag7",
     )  # fmt: skip
-    assert [row["run_name"] for row in registry.rows] == ["naive_lag7", "spy"]
+    assert [row["run_name"] for row in registry.registered] == ["naive_lag7", "spy"]
     stored = results.metrics("naive_lag7", "val")
     assert stored.loc[stored["h"] == 7, "gain_vs_best_naive"].item() == pytest.approx(
         -1.0

@@ -3,6 +3,8 @@
 from src.interfaces.commands import (  # noqa: F401  (registers the commands)
     analysis,
     data,
+    environment,
+    holdout,
     models,
     studies,
     train,

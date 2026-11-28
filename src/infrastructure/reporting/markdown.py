@@ -14,3 +14,14 @@ def markdown_table(df: pd.DataFrame, floatfmt: str = ".4f") -> str:
         cells = [format(v, floatfmt) if isinstance(v, float) else str(v) for v in row]
         rows.append("| " + " | ".join(cells) + " |")
     return "\n".join([header, rule, *rows])
+
+
+def plain_markdown_table(table: pd.DataFrame) -> str:
+    """Render a table as Markdown, every value as ``str`` (no float format)."""
+    header = "| " + " | ".join(table.columns) + " |"
+    rule = "|" + "|".join("---" for _ in table.columns) + "|"
+    rows = [
+        "| " + " | ".join(str(value) for value in row) + " |"
+        for row in table.itertuples(index=False)
+    ]
+    return "\n".join([header, rule, *rows])
