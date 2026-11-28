@@ -16,6 +16,8 @@
 # in results/runs/runs.csv points at a commit. Training steps run one model per
 # process because PyTorch and LightGBM cannot share one. Compute time and
 # hardware of the reported runs: docs/compute_budget.md, docs/environment.md.
+# Every step is a command of the project's command-line interface
+# (python -m src.interfaces.cli --list).
 
 set -euo pipefail
 
@@ -73,6 +75,10 @@ run_step() {
 
 cd "$(dirname "$0")/.."
 
+cli() {
+    python -m src.interfaces.cli "$@"
+}
+
 # The five raw files must be present (download: README.md, section Data).
 check_raw_data() {
     local missing=0
@@ -85,19 +91,9 @@ check_raw_data() {
     return $missing
 }
 
-# Validation comparison of the frozen models and baselines.
-compare_models() {
-    python scripts/compare_models.py
-}
-
-# Ablation A / B / C with the frozen settings, then its summary tables.
-run_ablation() {
-    python scripts/run_ablation.py --resume
-    python scripts/analyze_ablation.py
-}
 
 # Single test evaluation. This is the only step that reads the test
-# period, and it is meant to run exactly once: evaluate_test.py runs only on
+# period, and it is meant to run exactly once: evaluate-test runs only on
 # the commit tagged pre-test-freeze and refuses a second evaluation when test
 # results already exist. It is therefore off unless --unlock-test is given.
 run_test_evaluation() {
@@ -110,20 +106,20 @@ run_test_evaluation() {
     fi
     echo "    WARNING: --unlock-test given: refitting on train + validation and"
     echo "    scoring the test period (once)."
-    python scripts/evaluate_test.py --unlock-test
-    python scripts/summarize_test.py
+    cli evaluate-test --unlock-test
+    cli summarize-test
 }
 
 run_step data       check_raw_data
-run_step audit      python scripts/run_audit.py         # data audit (TRAIN for behaviour checks)
-run_step subset     python scripts/select_subset.py     # 10 stores x 5 families, chosen on TRAIN
-run_step panel      python scripts/build_panel.py       # clean daily panel + docs/data_card.md
-run_step features   python scripts/build_features.py    # features; scalers fitted on TRAIN
-run_step baselines  python scripts/run_baseline.py --official  # seasonal-naive baselines (validation)
-run_step grid       python scripts/run_grid.py --resume # fair tuning grid (validation)
-run_step seeds      python scripts/run_seeds.py --resume  # 3 seeds, model selection, configs/final
-run_step compare    compare_models
-run_step ablation   run_ablation
+run_step audit      cli audit                 # data audit (TRAIN for behaviour checks)
+run_step subset     cli select-subset         # 10 stores x 5 families, chosen on TRAIN
+run_step panel      cli build-panel           # clean daily panel + docs/data_card.md
+run_step features   cli build-features        # features; scalers fitted on TRAIN
+run_step baselines  cli baseline --official   # seasonal-naive baselines (validation)
+run_step grid       cli grid --resume         # fair tuning grid (validation)
+run_step seeds      cli seeds --resume        # 3 seeds, model selection, configs/final
+run_step compare    cli compare               # validation comparison of the frozen models
+run_step ablation   cli ablation --resume     # ablation runs with the frozen settings, then summary
 run_step test       run_test_evaluation
-run_step analysis   python scripts/run_analysis.py      # analysis tables and figures
-run_step env        python scripts/report_env.py        # docs/environment.md, docs/compute_budget.md
+run_step analysis   cli analysis              # analysis tables and figures
+run_step env        cli report-env            # docs/environment.md, docs/compute_budget.md

@@ -112,7 +112,7 @@ configs/          YAML configurations (base.yaml, features.yaml, models/, final/
 data/raw/         original Kaggle CSV files (not versioned)
 data/processed/   processed datasets (not versioned)
 src/              source code: data, features, models, train, eval, analysis, utils
-scripts/          command-line entry points and scripts/reproduce.sh
+scripts/          reproduce.sh, and one wrapper per command of the command-line interface
 tests/            pytest tests
 results/          metrics, predictions, figures, run registry (results/runs/runs.csv)
 models/           fitted scalers and checkpoints (*.pt not versioned)
@@ -154,6 +154,35 @@ The test evaluation is locked: it runs only with `--unlock-test`, on the
 commit tagged `pre-test-freeze`, and refuses to run a second time once test
 results exist (`docs/protocol.md`). Without the flag, the stored results in
 `results/test/` are used.
+
+### Command-line interface
+
+Every step is a command of one interface; `scripts/reproduce.sh` calls them in
+order, and each script of `scripts/` runs its command with the same options.
+
+```bash
+python -m src.interfaces.cli --list              # the commands
+python -m src.interfaces.cli train --help        # options of one command
+python -m src.interfaces.cli train --model gru --group B
+python -m src.interfaces.cli compare --runs naive_lag364 gru_B lgbm_B
+```
+
+| step | command | script |
+|---|---|---|
+| audit | `audit` | `run_audit.py` |
+| subset | `select-subset` | `select_subset.py` |
+| panel | `build-panel` | `build_panel.py` |
+| features | `build-features` | `build_features.py` |
+| baselines | `baseline [--official]` | `run_baseline.py` |
+| one training run | `train --model ... [--group] [--set] [--seed] [--official]` | `train.py` |
+| tuning grid | `grid [--models] [--resume]` | `run_grid.py` |
+| seeds | `seeds [--resume]` | `run_seeds.py` |
+| comparison | `compare [--runs]` | `compare_models.py` |
+| ablation | `ablation [--models] [--resume] [--runs-only \| --summary-only]` | `run_ablation.py` (`--runs-only`), `analyze_ablation.py` (`--summary-only`) |
+| test evaluation | `evaluate-test --unlock-test [--resume]` | `evaluate_test.py` |
+| test summary | `summarize-test` | `summarize_test.py` |
+| analysis | `analysis` | `run_analysis.py` |
+| environment | `report-env` | `report_env.py` |
 
 Compute time of every reported run (training, inference and scoring) is in
 `docs/compute_budget.md`: 113.6 minutes (1.89 hours) over 104 runs. Hardware
