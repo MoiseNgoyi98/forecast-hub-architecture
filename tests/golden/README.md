@@ -135,3 +135,59 @@ reads every date by design; the stored panel is read through `load_panel`
 with the test lock opened in memory only, and nothing is scored. The test
 takes about half a second and is skipped when `data/raw/` or the stored panel
 is missing (`data/` is not under version control).
+
+## Golden outputs of the scripts
+
+`tests/test_golden_outputs.py` (marked `slow`, about 25 s, needs `data/`) runs
+every script in the order of `scripts/reproduce.sh` inside a sandbox copy of
+the project (`tests/golden_outputs.py`): `src/`, `scripts/`, `configs/`,
+`docs/` and `results/` copied into a temporary directory, `data/raw/` linked
+read-only, the stored panel copied. Two changes are made to every script run:
+the git check of an official run is skipped (the sandbox is no checkout) and
+launching a training run fails, so the grid, seed and ablation scripts only
+rebuild their summaries from the stored runs. Nothing is written to the
+repository.
+
+The 56 files the scripts write are compared with the files of the repository;
+the test also requires that the scripts write exactly these files (plus the
+three baseline prediction files, which are not under version control). The
+ablation summary and the test summary stop at prediction files that are not
+part of the project, after writing their tables. The audit, the subset
+selection and the panel build read every date of the raw files, as the
+original runs did; nothing is fitted or scored on the test period.
+
+Every field is compared exactly, except four that record when or where a run
+happened, never what it computed:
+
+| File | Field not compared | Why |
+|------|--------------------|-----|
+| `results/metrics/naive_*_val.csv`, `naive_*_val_by_h.csv` | `runtime_s` | wall-clock seconds of the run |
+| `configs/subset.yaml` | the `generated:` line | the date the file is written |
+| `results/runs/runs.csv` | everything but the identity columns `run_name`, `model`, `group`, `seed`, `config_hash`, `subset_hash` | the registry appends a row per run (status, times, timestamp, git state and machine change); the stored rows must be unchanged and each appended row must repeat the identity of its stored run. Its `subset_hash` is the fingerprint of the subset file the run used, so it is compared with the fingerprint of that file (equal to the stored file apart from its `generated:` date) |
+| `docs/environment.md` | the commit line and the bullets of the "Hardware" and "Software" sections | the commit and the machine the document was written on |
+
+Figures are compared by their decoded pixels (the stored PNG files carry no
+text chunks).
+
+### Model analysis on validation data only
+
+The analysis reads stored forecasts that are not part of the project, so it
+runs in a second sandbox on substitute inputs (`run_analysis_sandbox`):
+
+- the panel file holds no row after 2016-12-31 (the real validation end), so
+  the analysis cannot read the test period even when it opens the lock;
+- `configs/base.yaml` of the sandbox places the analysis "test" window on the
+  real validation period (2016-04-01 to 2016-12-31) and its "val" window on
+  2015-07-01 to 2016-03-31 (train period), with one origin a week;
+- forecast files for every label and seed the analysis reads (33 files): the
+  baselines keep their own forecasts; each learned label and seed gets the
+  weekly naive forecast scaled by its own fixed factor. Nothing is trained or
+  restored.
+
+The 19 tables are stored in `analysis/` and the pixel fingerprints of the 16
+figures in `analysis_figures.json`; two runs gave identical outputs. Rebuild
+only when a change of the analysis is intended:
+
+```bash
+python -m tests.golden_outputs write-analysis --overwrite
+```

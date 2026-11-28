@@ -1,0 +1,8 @@
+weekday,n_scored,actual_sum,abs_error_sum,wape,bias
+Mon,,,,undefined,undefined
+Tue,,,,undefined,undefined
+Wed,,,,undefined,undefined
+Thu,1800.0,3201725.754798889,767027.6692831954,0.23956694858500613,0.07201298668742272
+Fri,,,,undefined,undefined
+Sat,,,,undefined,undefined
+Sun,,,,undefined,undefined

@@ -1,0 +1,18 @@
+{
+  "analysis_actual_vs_pred_37_DELI.png": "183a5d97bcc4eea5b16702d0d0e2d44055ad3fedb1da217e6cd7305f9f8a91cb",
+  "analysis_actual_vs_pred_3_GROCERY_I.png": "e6cb99bf6d574d0a390af6515b12402b1480b68a0e52ffb3525b5c238ba1ae40",
+  "analysis_actual_vs_pred_44_GROCERY_I.png": "fc0a3ecee7e08b7264b664ace436558a56a142572f02f802503a1dff0306d800",
+  "analysis_actual_vs_pred_46_BREAD_BAKERY.png": "0b88b9ed4896b1938eb81439d2b4409cbb677b9cfb23a26b2f39c140991417cf",
+  "analysis_bias_by_family_store.png": "855f036a2aff9e80485c0139758e79b2d0ce54333a53903e50a6c8228dc33f65",
+  "analysis_failure_cases.png": "732df75bd99091611ace61132fa3c6dd04ff392c6a2f4d43feb7b727d0168302",
+  "analysis_fan.png": "753767a1091452a238e194a4388c1a540526538bb80491d732c9cac006a803c3",
+  "analysis_holidays.png": "82b49dc6e34dc97c0f66e040acd27dc4ade4a69f8083d7be8a5de4eea0c561bc",
+  "analysis_promotions.png": "8951e2ab7037c0245e68d2b7073c91ddb15e3631975412aab0f5b0ce0593d2a4",
+  "analysis_residual_acf.png": "389a7bd9326ade13988092620cc5d48fb3221eff8be424181d206b993d117422",
+  "analysis_residual_calendar.png": "c5f1e8a55499a2f4dd45eab88408c7e63c78327be11a584527b20a54582acd09",
+  "analysis_seasonal_naive_by_month.png": "cc3ac1059b61b852f9fa159187b3bb79e5d0706db4a31e5995ccfa22f67ddace",
+  "analysis_val_horizon_profile.png": "94fa67f24931622aad2206ac3116e182b64406f104c3e47bccd9e650ae567431",
+  "analysis_wape_by_weekday.png": "4dec38ea7c182b17c4558002ff2fc69df3a40b64b8fa24ee89224d3e458176cf",
+  "analysis_wape_heatmap_family.png": "3f55142fc52256afe82757875003b4971c456626d4e0d76410704eccca24f934",
+  "analysis_wape_heatmap_store.png": "55d74f6add53861828c91dcab36a7c9c5b122549d4320657f6606a7e9651259c"
+}
