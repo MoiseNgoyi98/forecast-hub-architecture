@@ -44,18 +44,21 @@ SERIES = [(44, "GROCERY I"), (3, "DELI"), (51, "CLEANING")]
 
 
 def docker_available() -> bool:
+    """True if the Docker daemon answers (can take tens of seconds: asked only when needed)."""
     if shutil.which("docker") is None:
         return False
-    return (
-        subprocess.run(["docker", "info"], capture_output=True, check=False).returncode
-        == 0
-    )
+    try:
+        answer = subprocess.run(
+            ["docker", "info"], capture_output=True, check=False, timeout=120
+        )
+    except subprocess.TimeoutExpired:
+        return False
+    return answer.returncode == 0
 
 
 pytestmark = [
     pytest.mark.slow,
     pytest.mark.skipif(not REAL_DATA, reason="models/ or data/processed/ is missing"),
-    pytest.mark.skipif(not docker_available(), reason="Docker is not running"),
 ]
 
 
@@ -71,6 +74,9 @@ def in_image(command: str) -> str:
 
 @pytest.fixture(scope="module")
 def image() -> str:
+    # Checked here, not at import: collecting the default suite must not wait for Docker.
+    if not docker_available():
+        pytest.skip("Docker is not running")
     docker("build", "-q", "-t", IMAGE, str(PROJECT_ROOT))
     return IMAGE
 

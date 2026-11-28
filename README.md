@@ -113,6 +113,7 @@ data/raw/         original Kaggle CSV files (not versioned)
 data/processed/   processed datasets (not versioned)
 src/              source code: data, features, models, train, eval, analysis, utils
 scripts/          reproduce.sh, and one wrapper per command of the command-line interface
+Dockerfile        container of the forecast service (compose.yaml mounts data and models)
 tests/            pytest tests
 results/          metrics, predictions, figures, run registry (results/runs/runs.csv)
 models/           fitted scalers and checkpoints (*.pt not versioned)
@@ -183,6 +184,32 @@ python -m src.interfaces.cli compare --runs naive_lag364 gru_B lgbm_B
 | test summary | `summarize-test` | `summarize_test.py` |
 | analysis | `analysis` | `run_analysis.py` |
 | environment | `report-env` | `report_env.py` |
+
+### Forecast service, REST API and container
+
+The stored final models answer forecast requests for one series, one model
+and one origin up to the validation end (2016-12-31): forecasts only, no
+training, no scoring, no sales after the validation end
+(`docs/architecture/04_api.md`).
+
+```bash
+python -m src.interfaces.cli forecast --store 44 --family "GROCERY I" --origin 2016-12-31
+python -m src.interfaces.cli serve       # REST API on http://127.0.0.1:8000, docs at /docs
+curl -X POST http://127.0.0.1:8000/forecast -H "content-type: application/json" \
+  -d '{"store_nbr": 44, "family": "GROCERY I", "model": "gru_B", "origin": "2016-12-31"}'
+```
+
+Endpoints: `GET /health`, `GET /models` (LightGBM is listed but not served:
+no saved model), `GET /series`, `POST /forecast`. The container holds the
+code only; the panel and the models are mounted read-only:
+
+```bash
+docker build -t forecast-hub-api .
+docker run --rm -p 8000:8000 \
+  -v "$PWD/data/processed:/app/data/processed:ro" \
+  -v "$PWD/models:/app/models:ro" \
+  forecast-hub-api                       # or: docker compose up --build
+```
 
 Compute time of every reported run (training, inference and scoring) is in
 `docs/compute_budget.md`: 113.6 minutes (1.89 hours) over 104 runs. Hardware

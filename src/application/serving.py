@@ -111,6 +111,15 @@ class ServiceStatus:
     n_series: int
 
 
+def unavailable(name: str, model: str, missing: list[str]) -> str:
+    """Why ``name`` cannot be served; empty when it can."""
+    if model == LIGHTGBM:
+        return NOT_SAVED.format(name=name)
+    if missing:
+        return f"{name}: not stored: {', '.join(missing)}."
+    return ""
+
+
 def catalogue(plan: list[PlannedRun], stored: set[str]) -> dict[str, ServedModel]:
     """Baselines, then each learned model (seed mean) and each of its runs.
 
@@ -126,33 +135,17 @@ def catalogue(plan: list[PlannedRun], stored: set[str]) -> dict[str, ServedModel
             learned.setdefault(f"{run.model}_{run.group}", []).append(run)
     for label, runs in learned.items():
         names = tuple(run.name for run in runs)
-        missing = [name for name in names if name not in stored]
-        is_lightgbm = runs[0].model == LIGHTGBM
-        reason = ""
-        if is_lightgbm or missing:
-            reason = (
-                NOT_SAVED.format(name=label)
-                if is_lightgbm
-                else (f"{label}: runs not stored: {', '.join(missing)}.")
-            )
-        entries[label] = ServedModel(
-            label, NETWORK_MEAN, names, runs[0].group, not reason, reason
+        model, group = runs[0].model, runs[0].group
+        reason = unavailable(
+            label, model, [name for name in names if name not in stored]
         )
-        for run in runs:
-            run_reason = ""
-            if is_lightgbm or run.name not in stored:
-                run_reason = (
-                    NOT_SAVED.format(name=run.name)
-                    if is_lightgbm
-                    else f"{run.name}: not stored."
-                )
-            entries[run.name] = ServedModel(
-                run.name,
-                NETWORK,
-                (run.name,),
-                run.group,
-                not run_reason,
-                run_reason,
+        entries[label] = ServedModel(
+            label, NETWORK_MEAN, names, group, not reason, reason
+        )
+        for name in names:
+            reason = unavailable(name, model, [] if name in stored else [name])
+            entries[name] = ServedModel(
+                name, NETWORK, (name,), group, not reason, reason
             )
     return entries
 
