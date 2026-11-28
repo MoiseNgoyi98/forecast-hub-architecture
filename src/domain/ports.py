@@ -36,6 +36,10 @@ class ResultStore(ABC):
         """
 
     @abstractmethod
+    def has_metrics(self, model_name: str, period: str, suffix: str = "") -> bool:
+        """True if the score table is stored (a resumed batch skips the run)."""
+
+    @abstractmethod
     def replace_metrics(
         self, table: pd.DataFrame, model_name: str, period: str, suffix: str = ""
     ) -> None:
@@ -44,6 +48,14 @@ class ResultStore(ABC):
     @abstractmethod
     def save_training_summary(self, run_name: str, summary: dict[str, Any]) -> None:
         """Store the one-row training summary of a learned model."""
+
+    @abstractmethod
+    def training_summary(self, run_name: str) -> dict[str, Any]:
+        """The stored training summary (size, epochs or rounds, best epoch, seconds).
+
+        Raises:
+            FileNotFoundError: if the run stored no summary.
+        """
 
 
 class RunRegistry(ABC):
@@ -64,6 +76,14 @@ class RunRegistry(ABC):
     @abstractmethod
     def tags_at_head(self) -> list[str] | None:
         """Tags of the commit that runs; None when the code version cannot be read."""
+
+    @abstractmethod
+    def total_seconds(self, run_name: str, period: str) -> float:
+        """Seconds of the current run of that name (training + forecasting + scoring).
+
+        Raises:
+            ValueError: unless exactly one current run has that name and period.
+        """
 
 
 class PanelSource(ABC):
@@ -96,6 +116,10 @@ class ConfigSource(ABC):
     @abstractmethod
     def final_config(self, model: str) -> dict[str, Any]:
         """Frozen settings of ``model`` with how they were chosen (``selection``, ``refit``)."""
+
+    @abstractmethod
+    def save_final(self, model: str, config: dict[str, Any]) -> None:
+        """Freeze the settings of ``model`` chosen on validation, for the final refit."""
 
 
 class ModelFactory(ABC):

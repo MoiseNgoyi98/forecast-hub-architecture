@@ -16,6 +16,8 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
+
 from src.domain.ports import RunRegistry
 from src.infrastructure.paths import PROJECT_ROOT
 
@@ -245,3 +247,16 @@ class CsvRunRegistry(RunRegistry):
 
     def tags_at_head(self) -> list[str] | None:
         return tags_at_head(self.repo_root)
+
+    def total_seconds(self, run_name: str, period: str) -> float:
+        runs = pd.read_csv(self.path)
+        current = runs.loc[
+            (runs["run_name"] == run_name)
+            & (runs["period"] == period)
+            & (runs["status"] == "current")
+        ]
+        if len(current) != 1:
+            raise ValueError(
+                f"Expected one current registry row for {run_name}, found {len(current)}."
+            )
+        return float(current["total_s"].iloc[0])

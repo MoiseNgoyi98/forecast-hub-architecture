@@ -13,5 +13,7 @@ BASE_CONFIG_PATH = PROJECT_ROOT / "configs" / "base.yaml"
 SUBSET_CONFIG_PATH = PROJECT_ROOT / "configs" / "subset.yaml"
 
 TEST_CONFIG_PATH = PROJECT_ROOT / "configs" / "test.yaml"
+TUNING_CONFIG_PATH = PROJECT_ROOT / "configs" / "tuning.yaml"
+TUNING_DIR = PROJECT_ROOT / "results" / "tuning"
 ABLATION_CONFIG_PATH = PROJECT_ROOT / "configs" / "ablation.yaml"
 ABLATION_DIR = PROJECT_ROOT / "results" / "ablation"

@@ -17,11 +17,11 @@ from src.domain.evaluation import METRIC_ORDER, PREDICTION_ORDER
 from src.domain.forecaster import FORECAST_COLUMNS, Forecaster
 from src.domain.metrics import validate_predictions
 from src.domain.periods import evaluation_origins, get_periods
-from src.domain.ports import ResultStore, RunRegistry
 from src.domain.schema import CLOSED_FLAG, columns_with
 from src.infrastructure.plotting.style import GROUP_LINESTYLES, model_color, run_style
 from src.infrastructure.result_store import FileResultStore
 from src.infrastructure.run_registry import REGISTRY_COLUMNS
+from tests.memory_ports import MemoryResultStore, MemoryRunRegistry
 from tests.synthetic import (
     SYNTHETIC_CONFIG,
     SYNTHETIC_SERIES,
@@ -301,42 +301,6 @@ def test_every_run_is_registered(panel: pd.DataFrame, tmp_path: Path) -> None:
     assert (runs["device"] == "cpu").all()
     assert (runs["total_s"] >= runs["train_s"] + runs["inference_s"] - 0.02).all()
     assert runs["subset_hash"].str.len().eq(12).all()
-
-
-class MemoryResultStore(ResultStore):
-    """Results kept in a dict: a backtest needs no file system."""
-
-    def __init__(self) -> None:
-        self.tables: dict[tuple[str, str, str], pd.DataFrame] = {}
-
-    def save_backtest(self, result, model_name: str, period: str) -> None:
-        self.tables[(model_name, period, "")] = result.metrics
-        self.tables[(model_name, period, "_by_h")] = result.metrics_by_h
-
-    def metrics(self, model_name: str, period: str, suffix: str = "") -> pd.DataFrame:
-        if (model_name, period, suffix) not in self.tables:
-            raise FileNotFoundError(model_name)
-        return self.tables[(model_name, period, suffix)].copy()
-
-    def replace_metrics(self, table, model_name: str, period: str, suffix: str = ""):
-        self.tables[(model_name, period, suffix)] = table
-
-    def save_training_summary(self, run_name: str, summary: dict[str, Any]) -> None:
-        self.tables[(run_name, "training", "_summary")] = pd.DataFrame([summary])
-
-
-class MemoryRunRegistry(RunRegistry):
-    def __init__(self) -> None:
-        self.rows: list[dict[str, Any]] = []
-
-    def append(self, row: dict[str, Any]) -> None:
-        self.rows.append(row)
-
-    def require_committed_sources(self) -> None:
-        """Nothing to check in memory."""
-
-    def tags_at_head(self) -> list[str] | None:
-        return None
 
 
 def test_backtest_runs_on_in_memory_ports(panel: pd.DataFrame) -> None:

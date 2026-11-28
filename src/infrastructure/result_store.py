@@ -52,6 +52,9 @@ class FileResultStore(ResultStore):
             )
         return pd.read_csv(path)
 
+    def has_metrics(self, model_name: str, period: str, suffix: str = "") -> bool:
+        return self._metrics_path(model_name, period, suffix).exists()
+
     def replace_metrics(
         self, table: pd.DataFrame, model_name: str, period: str, suffix: str = ""
     ) -> None:
@@ -61,3 +64,7 @@ class FileResultStore(ResultStore):
         path = self.root / "metrics" / f"{run_name}_training_summary.csv"
         path.parent.mkdir(parents=True, exist_ok=True)
         pd.DataFrame([summary]).to_csv(path, index=False)
+
+    def training_summary(self, run_name: str) -> dict[str, Any]:
+        path = self.root / "metrics" / f"{run_name}_training_summary.csv"
+        return pd.read_csv(path).iloc[0].to_dict()

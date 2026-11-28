@@ -10,8 +10,8 @@ from src.domain.learned import LearnedForecaster
 from src.domain.periods import get_periods
 from src.domain.ports import ResultStore
 from tests.feature_fixtures import FEATURE_CONFIG, make_feature_panel
+from tests.memory_ports import MemoryResultStore
 from tests.synthetic import SYNTHETIC_CONFIG
-from tests.test_backtest import MemoryResultStore
 
 EXTRA_LOOKBACK = 30
 
@@ -58,8 +58,8 @@ def test_fit_runs_the_hooks_in_order_and_stores_the_summary() -> None:
     # Every target date of a training origin stays within the fitted rows.
     horizon = SYNTHETIC_CONFIG["output_length"]
     assert model.origins.max() + pd.Timedelta(days=horizon) <= train_end
-    stored = store.tables[("recording", "training", "_summary")]
-    assert stored.iloc[0].to_dict() == {"run_name": "recording", "epochs": 1}
+    stored = store.training_summary("recording")
+    assert stored == {"run_name": "recording", "epochs": 1}
 
 
 def test_origin_settings_move_the_first_origin() -> None:

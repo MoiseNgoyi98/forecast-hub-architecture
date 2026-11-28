@@ -1,14 +1,13 @@
-"""Stored results of the runs a batch launched (tuning grid, seeds, ablation).
+"""Stored results of the ablation runs, read by the ablation scripts.
 
-The runs themselves are started through the ``RunLauncher`` port
-(``src/infrastructure/process_launcher.py``, one process per run); these
-readers collect their scores, training summaries and registered times.
+The same reads are methods of the ``ResultStore`` and ``RunRegistry`` ports
+(``has_metrics``, ``metrics``, ``total_seconds``), which the tuning use cases
+use; these functions remain until the ablation moves to its use case.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pandas as pd
 
@@ -23,12 +22,6 @@ def has_results(results_dir: Path, run_name: str) -> bool:
 def read_metrics(results_dir: Path, run_name: str) -> pd.DataFrame:
     """Validation metrics of one run."""
     return pd.read_csv(results_dir / "metrics" / f"{run_name}_{PERIOD}.csv")
-
-
-def read_summary(results_dir: Path, run_name: str) -> dict[str, Any]:
-    """Training summary of a run (size, epochs or rounds, best epoch, seconds)."""
-    path = results_dir / "metrics" / f"{run_name}_training_summary.csv"
-    return pd.read_csv(path).iloc[0].to_dict()
 
 
 def registered_seconds(

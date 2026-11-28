@@ -10,6 +10,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from src.domain.configuration import apply_overrides
 from src.domain.ports import ConfigSource
 from src.infrastructure.config import load_config
@@ -69,3 +71,13 @@ class YamlConfigSource(ConfigSource):
 
     def final_config(self, model: str) -> dict[str, Any]:
         return load_config(self.final_dir / f"{model}.yaml")
+
+    def save_final(self, model: str, config: dict[str, Any]) -> None:
+        self.final_dir.mkdir(parents=True, exist_ok=True)
+        header = (
+            f"# Frozen {model} configuration "
+            "(selected on validation; see docs/protocol.md).\n"
+        )
+        (self.final_dir / f"{model}.yaml").write_text(
+            header + yaml.safe_dump(config, sort_keys=False)
+        )
