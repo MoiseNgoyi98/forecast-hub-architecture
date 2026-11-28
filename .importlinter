@@ -21,7 +21,7 @@ layers =
 exhaustive = true
 
 [importlinter:contract:domain-pure]
-name = Domain: no framework, no file or process access
+name = Domain: no framework, no file or process access, no web framework
 type = forbidden
 source_modules =
     src.domain
@@ -39,9 +39,13 @@ forbidden_modules =
     shutil
     glob
     subprocess
+    fastapi
+    starlette
+    pydantic
+    uvicorn
 
 [importlinter:contract:frameworks-in-adapters]
-name = Application: no ML or plotting framework, directly or indirectly
+name = Application: no ML, plotting or web framework, directly or indirectly
 type = forbidden
 source_modules =
     src.application
@@ -49,6 +53,10 @@ forbidden_modules =
     torch
     lightgbm
     matplotlib
+    fastapi
+    starlette
+    pydantic
+    uvicorn
 
 [importlinter:contract:acyclic]
 name = No dependency cycle between sibling packages, at any depth
@@ -81,3 +89,15 @@ forbidden_modules =
     lightgbm
     sklearn
     matplotlib
+
+[importlinter:contract:api-through-composition]
+name = REST API: adapters only through the composition root
+type = forbidden
+source_modules =
+    src.interfaces.api
+# The API receives the forecast service from the composition root; it never
+# builds an adapter itself.
+forbidden_modules =
+    src.infrastructure
+allow_indirect_imports = true
+

@@ -16,7 +16,8 @@ from src.infrastructure.process_launcher import CLI_MODULE, SubprocessLauncher
 from src.interfaces import cli
 from src.interfaces.commands import COMMANDS, Command, register
 
-FRAMEWORKS = ("torch", "lightgbm")
+# The serve command imports the web framework only when it runs.
+FRAMEWORKS = ("torch", "lightgbm", "fastapi", "uvicorn")
 
 
 def test_listing_and_help_load_no_framework() -> None:
