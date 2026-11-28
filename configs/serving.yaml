@@ -4,7 +4,8 @@
 
 # Model of a request that names none: the main deep learning model.
 default_model: gru_B
-# Forecasts of one model at one origin (all 50 series) kept in memory.
+# Forecasts of one run at one origin (all 50 series) kept in memory: about
+# 56 KB each, 14 MB when full.
 cache_size: 256
 host: 127.0.0.1
 port: 8000
