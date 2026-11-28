@@ -72,3 +72,25 @@ def model_store(config: dict[str, Any], device: str = "cpu") -> ModelStore:
     from src.infrastructure.torch.model_store import TorchModelStore
 
     return TorchModelStore(PROJECT_ROOT / config["paths"]["models"], device)
+
+
+def forecast_service(config: dict[str, Any], serving: dict[str, Any]):
+    """The forecast service over the stored final refit runs, restored on the CPU.
+
+    ``serving`` is configs/serving.yaml. Restoring the networks imports PyTorch
+    (and never LightGBM, which the service does not serve).
+    """
+    from src.application.refit import evaluation_plan
+    from src.application.serving import ForecastService
+    from src.infrastructure.config import load_config, load_feature_config
+    from src.infrastructure.paths import TEST_CONFIG_PATH
+
+    return ForecastService(
+        config,
+        load_feature_config(),
+        model_store(config),
+        panel_source(),
+        evaluation_plan(load_config(TEST_CONFIG_PATH), config, config_source()),
+        serving["default_model"],
+        serving["cache_size"],
+    )

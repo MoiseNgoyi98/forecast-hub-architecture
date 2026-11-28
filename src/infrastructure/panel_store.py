@@ -14,6 +14,7 @@ from typing import Any
 
 import pandas as pd
 
+from src.domain.evaluation import future_columns
 from src.domain.periods import get_periods
 from src.domain.ports import PanelSource
 from src.infrastructure.paths import PROJECT_ROOT
@@ -62,3 +63,15 @@ class ParquetPanelSource(PanelSource):
 
     def save(self, panel: pd.DataFrame, config: dict[str, Any]) -> None:
         panel.to_parquet(self.path or panel_path(config), index=False)
+
+    def known_future(
+        self, config: dict[str, Any], after: pd.Timestamp, until: pd.Timestamp
+    ) -> pd.DataFrame:
+        # Column projection and row filter happen in the Parquet reader: the
+        # other columns of these days (sales included) are not read from disk.
+        rows = pd.read_parquet(
+            self.path or panel_path(config),
+            columns=future_columns(),
+            filters=[("date", ">", after), ("date", "<=", until)],
+        )
+        return rows.reset_index(drop=True)

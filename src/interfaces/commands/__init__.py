@@ -6,6 +6,7 @@ from src.interfaces.commands import (  # noqa: F401  (registers the commands)
     environment,
     holdout,
     models,
+    serving,
     studies,
     train,
 )

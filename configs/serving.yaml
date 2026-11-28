@@ -1,0 +1,10 @@
+# Forecast service and REST API (docs/architecture/step5_plan.md). Serves the
+# final refit runs of configs/test.yaml and the baselines; never trains,
+# never scores, never reads sales after the validation end.
+
+# Model of a request that names none: the main deep learning model.
+default_model: gru_B
+# Forecasts of one model at one origin (all 50 series) kept in memory.
+cache_size: 256
+host: 127.0.0.1
+port: 8000

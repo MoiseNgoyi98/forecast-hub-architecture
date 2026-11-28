@@ -123,6 +123,17 @@ class PanelSource(ABC):
     def save(self, panel: pd.DataFrame, config: dict[str, Any]) -> None:
         """Store a newly built panel in place of the current one."""
 
+    @abstractmethod
+    def known_future(
+        self, config: dict[str, Any], after: pd.Timestamp, until: pd.Timestamp
+    ) -> pd.DataFrame:
+        """Known-in-advance and static columns of the days in (``after``, ``until``].
+
+        Only the columns a forecast may see after its origin
+        (``future_columns()``): never sales or any other column known only
+        afterwards, whatever the test lock says.
+        """
+
 
 class ConfigSource(ABC):
     """Model settings: searched on validation, then frozen for the final refit."""

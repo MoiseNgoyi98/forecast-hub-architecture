@@ -90,6 +90,9 @@ class RecordingPanels(PanelSource):
     def save(self, panel: pd.DataFrame, config: dict) -> None:
         raise AssertionError("the analysis never writes the panel")
 
+    def known_future(self, config: dict, after, until) -> pd.DataFrame:
+        raise AssertionError("the analysis reads the panel through load")
+
 
 def test_load_analysis_panel_refuses_before_the_test_summary(tmp_path) -> None:
     with pytest.raises(PermissionError, match="locked"):
