@@ -1,0 +1,12 @@
+# Packages of the forecast service and its REST API (the container image).
+# PyTorch is installed separately, CPU-only (see Dockerfile). Versions are those
+# of requirements.txt; LightGBM, scikit-learn and the notebook and test tools
+# are not needed to serve.
+fastapi==0.165.0
+matplotlib==3.11.2
+numpy==2.4.6
+pandas==3.1.1
+pyarrow==26.0.1
+pydantic==2.14.4
+pyyaml==6.0.3
+uvicorn==0.55.0

@@ -1,0 +1,11 @@
+# Forecast service with the panel and the models mounted read-only.
+#   docker compose up --build
+services:
+  api:
+    build: .
+    image: forecast-hub-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/processed:/app/data/processed:ro
+      - ./models:/app/models:ro

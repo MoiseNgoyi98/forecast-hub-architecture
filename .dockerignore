@@ -1,0 +1,7 @@
+# Allow-list: only what the image needs. Data, models, results, environments
+# and the repository history never enter the build context.
+*
+!src/
+!configs/
+!requirements-serve.txt
+**/__pycache__
