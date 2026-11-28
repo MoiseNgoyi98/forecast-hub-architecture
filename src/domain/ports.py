@@ -9,8 +9,10 @@ them as arguments, so the application layer names no file and no library.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from src.domain.evaluation import BacktestResult
@@ -41,6 +43,14 @@ class ResultStore(ABC):
 
         Raises:
             FileNotFoundError: if the model's forecasts on ``period`` are not stored.
+        """
+
+    @abstractmethod
+    def summary_table(self, name: str) -> pd.DataFrame:
+        """A summary table stored at the root of the results (e.g. ``test_summary``).
+
+        Raises:
+            FileNotFoundError: if no table of that name is stored.
         """
 
     @abstractmethod
@@ -179,3 +189,104 @@ class RunLauncher(ABC):
         Raises:
             Exception: if the run fails (the adapter's own error).
         """
+
+
+class AnalysisOutputs(ABC):
+    """Tables and figures of the model analysis, named by what they show.
+
+    The analysis builds the frames each figure plots; an adapter draws and
+    stores them. A ``name`` identifies one output (``fan``, ``overall_test``).
+    """
+
+    @abstractmethod
+    def save_table(self, table: pd.DataFrame, name: str) -> None:
+        """Store one table."""
+
+    @abstractmethod
+    def series_by_horizon(
+        self,
+        actuals: pd.DataFrame,
+        forecasts: pd.DataFrame,
+        models: Sequence[str],
+        horizons: Sequence[int],
+        title: str,
+        name: str,
+    ) -> None:
+        """Actual vs forecast of one series, one panel per horizon."""
+
+    @abstractmethod
+    def fan(
+        self,
+        actuals: pd.DataFrame,
+        paths: dict[pd.Timestamp, pd.DataFrame],
+        models: Sequence[str],
+        history_days: int,
+        title: str,
+        name: str,
+    ) -> None:
+        """Full forecast paths of one series from a few origins, after its history."""
+
+    @abstractmethod
+    def heatmaps(
+        self,
+        panels: dict[str, pd.DataFrame],
+        title: str,
+        colorbar_label: str,
+        name: str,
+    ) -> None:
+        """One heatmap per panel (rows x models)."""
+
+    @abstractmethod
+    def grouped_bars(
+        self,
+        panels: dict[str, pd.DataFrame],
+        title: str,
+        xlabel: str,
+        ylabel: str,
+        name: str,
+        highlight: dict[str, Sequence] | None = None,
+    ) -> None:
+        """One grouped bar chart per panel; ``highlight`` marks categories of a panel."""
+
+    @abstractmethod
+    def holiday_windows(
+        self,
+        totals: pd.DataFrame,
+        episodes: Sequence[tuple[pd.Timestamp, pd.Timestamp]],
+        models: Sequence[str],
+        horizons: Sequence[int],
+        window_days: int,
+        title: str,
+        name: str,
+    ) -> None:
+        """Actual vs forecast totals around each holiday episode."""
+
+    @abstractmethod
+    def failure_cases(
+        self,
+        cases: pd.DataFrame,
+        actuals: pd.DataFrame,
+        forecasts: pd.DataFrame,
+        model: str,
+        horizon: int,
+        window_days: int,
+        name: str,
+    ) -> None:
+        """Typical large errors, each with the days around it."""
+
+    @abstractmethod
+    def acf(
+        self, acf_by_group: dict[str, np.ndarray], bound: float, title: str, name: str
+    ) -> None:
+        """Residual autocorrelation per group with the white-noise band."""
+
+    @abstractmethod
+    def lines(
+        self,
+        panels: dict[str, pd.DataFrame],
+        title: str,
+        xlabel: str,
+        ylabel: str,
+        name: str,
+    ) -> None:
+        """One line chart per panel (index on x, one line per column)."""

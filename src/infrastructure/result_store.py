@@ -58,6 +58,9 @@ class FileResultStore(ResultStore):
             parse_dates=["origin_date", "target_date"],
         )
 
+    def summary_table(self, name: str) -> pd.DataFrame:
+        return pd.read_csv(self.root / f"{name}.csv")
+
     def has_metrics(self, model_name: str, period: str, suffix: str = "") -> bool:
         return self._metrics_path(model_name, period, suffix).exists()
 

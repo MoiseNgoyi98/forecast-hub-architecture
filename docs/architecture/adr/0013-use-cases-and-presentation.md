@@ -58,3 +58,18 @@ output.
   outputs and change with the documentation.
 - The training-window check of `build-features` uses the PyTorch dataset; it
   stays in the command, which imports it only when it runs.
+
+## Exception: the model analysis
+
+The model analysis writes 19 tables and 16 figures, and each figure plots
+frames built half-way through its analysis (pivots, episode totals,
+residual series). Returning every such frame would move the figure logic
+into the command and change the drawing code that the pixel golden checks.
+Its use case (`src/application/analysis/model_analysis.py`) therefore
+writes through one port, `AnalysisOutputs` (`save_table` and one method per
+kind of figure), implemented by `FileAnalysisOutputs`
+(`src/infrastructure/analysis_outputs.py`), which calls the plotting
+functions with the paths and resolution. The use case still names no file
+and imports no plotting library, and its tests can record the outputs in
+memory.
+
