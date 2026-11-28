@@ -26,6 +26,9 @@ class MemoryResultStore(ResultStore):
             raise FileNotFoundError(model_name)
         return self.tables[(model_name, period, suffix)].copy()
 
+    def predictions(self, model_name: str, period: str) -> pd.DataFrame:
+        raise FileNotFoundError(f"{model_name}_{period}: no forecasts kept in memory")
+
     def has_metrics(self, model_name: str, period: str, suffix: str = "") -> bool:
         return (model_name, period, suffix) in self.tables
 

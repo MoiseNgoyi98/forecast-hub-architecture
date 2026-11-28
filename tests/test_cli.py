@@ -208,3 +208,13 @@ def test_train_command_wires_the_use_case(monkeypatch, capsys) -> None:
 def test_train_command_refuses_an_unknown_group() -> None:
     with pytest.raises(SystemExit, match="Unknown feature group 'Z'"):
         cli.main(["train", "--model", "gru", "--group", "Z"])
+
+
+def test_ablation_runs_and_summary_can_be_split_but_not_both_skipped() -> None:
+    parser = cli.build_parser()
+    both = parser.parse_args(["ablation", "--resume"])
+    assert (both.summary_only, both.runs_only) == (False, False)
+    assert parser.parse_args(["ablation", "--summary-only"]).summary_only
+    assert parser.parse_args(["ablation", "--runs-only"]).runs_only
+    with pytest.raises(SystemExit):
+        parser.parse_args(["ablation", "--summary-only", "--runs-only"])

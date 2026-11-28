@@ -16,6 +16,11 @@ its golden outputs are recorded on substitute inputs built from validation
 data only (:func:`run_analysis_sandbox`):
 
     python -m tests.golden_outputs write-analysis [--overwrite]
+
+The ablation summary and the test summary then run on the same inputs, so
+that their slices and figures, which need prediction files, are also checked:
+
+    python -m tests.golden_outputs write-followup [--overwrite]
 """
 
 from __future__ import annotations
@@ -37,6 +42,17 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 GOLDEN_DIR = Path(__file__).parent / "golden"
 ANALYSIS_TABLES = GOLDEN_DIR / "analysis"
 ANALYSIS_FIGURES = GOLDEN_DIR / "analysis_figures.json"
+# On the same substitute inputs: the ablation slices and figures, and the
+# test-summary figure, which the scripts sandbox never reaches (they read
+# prediction files that are not in the project).
+FOLLOWUP_DIR = GOLDEN_DIR / "followup"
+FOLLOWUP_SCRIPTS = ("analyze_ablation", "summarize_test")
+FOLLOWUP_TABLES = ("results/ablation/ablation_slices_val.csv",)
+FOLLOWUP_FIGURES = (
+    "results/figures/ablation_val.png",
+    "results/figures/ablation_by_horizon_val.png",
+    "results/figures/test_wape_by_horizon.png",
+)
 COPIED = ("src", "scripts", "configs", "docs", "results", "pytest.ini")
 TIMEOUT_S = 600
 
@@ -356,6 +372,7 @@ def compare(rule: str, produced: Path, stored: Path, sandbox: Path) -> list[str]
 
 ANALYSIS_SEEDS = (42, 123, 2026)
 LEARNED_LABELS = ("gru_B", "transformer_B", "lgbm_B", "gru_A")
+ABLATION_SLICE_VARIANTS = ("A", "B", "C")  # configs/ablation.yaml, slices
 # The analysis "test" window is the real validation period, its "val" window
 # lies in the train period; one origin a week keeps the substitute files small.
 SUBSTITUTE_PERIODS = {
@@ -393,6 +410,14 @@ def _forecast_files(config: dict[str, Any]) -> dict[str, tuple[str, str, int]]:
                 ),
             ):
                 files[path] = (period, "naive_lag7", index)
+                index += 1
+    # Added after the files above, so that their scaling factors do not change:
+    # every ablation variant of the slice model that is not a label above.
+    for variant in ABLATION_SLICE_VARIANTS:
+        for seed in ANALYSIS_SEEDS:
+            path = f"results/ablation/predictions/gru_{variant}_ablation_seed{seed}_val.csv"
+            if path not in files:
+                files[path] = ("val", "naive_lag7", index)
                 index += 1
     return files
 
@@ -477,9 +502,10 @@ def run_analysis_sandbox(root: Path) -> tuple[Path, set[str]]:
 
     since = time.time()
     time.sleep(0.01)
-    result = run_script(sandbox, "run_analysis")
-    if result.returncode != 0:
-        raise RuntimeError(f"run_analysis failed:\n{result.stdout}\n{result.stderr}")
+    for name in ("run_analysis", *FOLLOWUP_SCRIPTS):
+        result = run_script(sandbox, name)
+        if result.returncode != 0:
+            raise RuntimeError(f"{name} failed:\n{result.stdout}\n{result.stderr}")
     return sandbox, written_files(sandbox, since)
 
 
@@ -498,6 +524,41 @@ def analysis_outputs(
         if path.startswith("results/figures/analysis_")
     }
     return tables, figures
+
+
+def followup_outputs(
+    sandbox: Path, written: set[str]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Ablation slices (name -> CSV text) and the follow-up figures (name -> fingerprint)."""
+    missing = (set(FOLLOWUP_TABLES) | set(FOLLOWUP_FIGURES)) - written
+    if missing:
+        raise RuntimeError(f"Not written on the substitute inputs: {sorted(missing)}")
+    tables = {
+        Path(path).name: (sandbox / path).read_text(encoding="utf-8")
+        for path in FOLLOWUP_TABLES
+    }
+    figures = {
+        Path(path).name: pixel_sha256(sandbox / path) for path in FOLLOWUP_FIGURES
+    }
+    return tables, figures
+
+
+def write_followup_fixtures(overwrite: bool) -> None:
+    import tempfile
+
+    if FOLLOWUP_DIR.exists() and not overwrite:
+        raise FileExistsError(f"{FOLLOWUP_DIR} exists; pass --overwrite to replace it.")
+    with tempfile.TemporaryDirectory() as tmp:
+        sandbox, written = run_analysis_sandbox(Path(tmp))
+        tables, figures = followup_outputs(sandbox, written)
+    shutil.rmtree(FOLLOWUP_DIR, ignore_errors=True)
+    FOLLOWUP_DIR.mkdir(parents=True)
+    for name, text in tables.items():
+        (FOLLOWUP_DIR / name).write_text(text, encoding="utf-8")
+    (FOLLOWUP_DIR / "figures.json").write_text(
+        json.dumps(figures, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"wrote {len(tables)} tables and {len(figures)} figure fingerprints")
 
 
 def write_analysis_fixtures(overwrite: bool) -> None:
@@ -526,11 +587,17 @@ def main() -> None:
     runner.add_argument("args", nargs=argparse.REMAINDER)
     writer = commands.add_parser("write-analysis", help="record the analysis fixtures")
     writer.add_argument("--overwrite", action="store_true")
+    followup = commands.add_parser(
+        "write-followup", help="record the ablation and test-summary fixtures"
+    )
+    followup.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
     if args.command == "run":
         run(args.script, args.args)
-    else:
+    elif args.command == "write-analysis":
         write_analysis_fixtures(args.overwrite)
+    else:
+        write_followup_fixtures(args.overwrite)
 
 
 if __name__ == "__main__":

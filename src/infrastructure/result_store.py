@@ -52,6 +52,12 @@ class FileResultStore(ResultStore):
             )
         return pd.read_csv(path)
 
+    def predictions(self, model_name: str, period: str) -> pd.DataFrame:
+        return pd.read_csv(
+            self.root / "predictions" / f"{model_name}_{period}.csv",
+            parse_dates=["origin_date", "target_date"],
+        )
+
     def has_metrics(self, model_name: str, period: str, suffix: str = "") -> bool:
         return self._metrics_path(model_name, period, suffix).exists()
 

@@ -36,6 +36,14 @@ class ResultStore(ABC):
         """
 
     @abstractmethod
+    def predictions(self, model_name: str, period: str) -> pd.DataFrame:
+        """Stored forecasts with their actuals; origin and target dates parsed.
+
+        Raises:
+            FileNotFoundError: if the model's forecasts on ``period`` are not stored.
+        """
+
+    @abstractmethod
     def has_metrics(self, model_name: str, period: str, suffix: str = "") -> bool:
         """True if the score table is stored (a resumed batch skips the run)."""
 

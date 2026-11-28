@@ -3,6 +3,7 @@
 from src.interfaces.commands import (  # noqa: F401  (registers the commands)
     data,
     models,
+    studies,
     train,
 )
 from src.interfaces.commands.base import COMMANDS, Command, register

@@ -179,7 +179,9 @@ runs in a second sandbox on substitute inputs (`run_analysis_sandbox`):
 - `configs/base.yaml` of the sandbox places the analysis "test" window on the
   real validation period (2016-04-01 to 2016-12-31) and its "val" window on
   2015-07-01 to 2016-03-31 (train period), with one origin a week;
-- forecast files for every label and seed the analysis reads (33 files): the
+- forecast files for every label and seed the analysis reads (33 files), plus
+  the GRU ablation variant C of the ablation slices (3 files, added last so
+  that the factors of the others are unchanged): the
   baselines keep their own forecasts; each learned label and seed gets the
   weekly naive forecast scaled by its own fixed factor. Nothing is trained or
   restored.
@@ -190,4 +192,24 @@ only when a change of the analysis is intended:
 
 ```bash
 python -m tests.golden_outputs write-analysis --overwrite
+```
+
+### Ablation slices and figures, test-summary figure
+
+In the scripts sandbox, the ablation summary and the test summary stop at
+prediction files that are not in the project, after writing their tables. On
+the substitute inputs above they run to the end, after the analysis
+(`FOLLOWUP_SCRIPTS`); recorded with the scripts as they were before their
+logic moved:
+
+- `followup/ablation_slices_val.csv`: GRU A, B, C, WAPE by promotion day, day
+  type and family, from the substitute ablation forecasts (train-period dates);
+- `followup/figures.json`: pixel fingerprints of `ablation_val.png` and
+  `ablation_by_horizon_val.png` (drawn from the stored ablation scores; both
+  equal the figures in `results/figures/`) and of `test_wape_by_horizon.png`
+  (stored test scores; its title counts the origins of a substitute file, so
+  it differs from the stored figure in that number only).
+
+```bash
+python -m tests.golden_outputs write-followup --overwrite
 ```

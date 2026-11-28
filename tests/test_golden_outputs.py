@@ -25,12 +25,14 @@ from tests.golden_outputs import (
     ANALYSIS_FIGURES,
     ANALYSIS_TABLES,
     EXPECTED_OUTPUTS,
+    FOLLOWUP_DIR,
     MISSING_PREDICTIONS_EXIT,
     PROJECT_ROOT,
     STOP_AT_MISSING_PREDICTIONS,
     UNTRACKED_OUTPUTS,
     analysis_outputs,
     compare,
+    followup_outputs,
     make_sandbox,
     run_all_scripts,
     run_analysis_sandbox,
@@ -79,8 +81,13 @@ def test_script_output_matches_the_repository(scripts_run, path: str) -> None:
 
 
 @pytest.fixture(scope="module")
-def analysis_run(tmp_path_factory) -> tuple[Path, dict[str, str], dict[str, str]]:
-    sandbox, written = run_analysis_sandbox(tmp_path_factory.mktemp("analysis"))
+def analysis_sandbox(tmp_path_factory) -> tuple[Path, set[str]]:
+    return run_analysis_sandbox(tmp_path_factory.mktemp("analysis"))
+
+
+@pytest.fixture(scope="module")
+def analysis_run(analysis_sandbox) -> tuple[Path, dict[str, str], dict[str, str]]:
+    sandbox, written = analysis_sandbox
     tables, figures = analysis_outputs(sandbox, written)
     return sandbox, tables, figures
 
@@ -109,3 +116,15 @@ def test_analysis_tables_match_the_golden_master(analysis_run) -> None:
 def test_analysis_figures_match_the_golden_master(analysis_run) -> None:
     _, _, figures = analysis_run
     assert figures == json.loads(ANALYSIS_FIGURES.read_text(encoding="utf-8"))
+
+
+def test_ablation_slices_match_the_golden_master(analysis_sandbox) -> None:
+    tables, _ = followup_outputs(*analysis_sandbox)
+    for name, text in tables.items():
+        assert text == (FOLLOWUP_DIR / name).read_text(encoding="utf-8"), name
+
+
+def test_ablation_and_test_figures_match_the_golden_master(analysis_sandbox) -> None:
+    _, figures = followup_outputs(*analysis_sandbox)
+    recorded = json.loads((FOLLOWUP_DIR / "figures.json").read_text(encoding="utf-8"))
+    assert figures == recorded
