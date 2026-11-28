@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -26,8 +25,7 @@ from src.domain.features import availability, block_columns, group_features
 from src.domain.schema import columns_with
 from src.infrastructure.config import load_config, load_feature_config
 from src.infrastructure.model_configs import frozen_overrides
-from src.infrastructure.paths import ABLATION_DIR, PROJECT_ROOT
-from src.interfaces import launch
+from src.infrastructure.paths import PROJECT_ROOT
 
 FEATURE_CONFIG = load_feature_config()
 ABLATION = load_config(PROJECT_ROOT / "configs" / "ablation.yaml")
@@ -202,30 +200,6 @@ def test_ablation_run_names_never_reuse_stability_run_names() -> None:
     name = ablation_run_name("gru", "B", 42)
     assert name != run_name_for("gru", "B", 42)
     assert name == "gru_B_ablation_seed42"
-
-
-def test_launch_run_uses_one_official_process_per_run(monkeypatch) -> None:
-    commands = []
-
-    def fake_run(command, cwd, check):
-        commands.append(command)
-        return subprocess.CompletedProcess(command, 0)
-
-    monkeypatch.setattr(launch.subprocess, "run", fake_run)
-    launch.launch_run(
-        "gru",
-        "B_oil",
-        123,
-        "gru_B_oil_ablation_seed123",
-        {"model.hidden_size": 32},
-        ABLATION_DIR,
-    )
-    (command,) = commands
-    assert "--official" in command
-    assert command[command.index("--group") + 1] == "B_oil"
-    assert command[command.index("--seed") + 1] == "123"
-    assert command[command.index("--results-dir") + 1] == "results/ablation"
-    assert command[command.index("--set") + 1] == "model.hidden_size=32"
 
 
 # Slices

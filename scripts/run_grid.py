@@ -27,12 +27,13 @@ from src.application.analysis.selection import (
     select_configuration,
     selection_score,
 )
+from src.domain.experiment import TrainingRun
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.infrastructure.run_registry import require_clean_worktree
+from src.interfaces.composition import run_launcher
 from src.interfaces.launch import (
     has_results,
-    launch_run,
     read_metrics,
     read_summary,
     registered_seconds,
@@ -91,6 +92,7 @@ def main() -> None:
     require_clean_worktree()
     config = load_config(BASE_CONFIG_PATH)
     registry_path = PROJECT_ROOT / config["paths"]["results"] / "runs" / "runs.csv"
+    launcher = run_launcher()
 
     for model in args.models:
         for index, overrides in enumerate(
@@ -101,8 +103,15 @@ def main() -> None:
                 print(f"skip {run_name} (results exist)")
                 continue
             print(f"run {run_name}: {config_label(overrides)}", flush=True)
-            launch_run(
-                model, tuning["group"], tuning["seed"], run_name, overrides, TUNING_DIR
+            launcher.launch(
+                TrainingRun(
+                    model,
+                    tuning["group"],
+                    tuning["seed"],
+                    run_name,
+                    overrides,
+                    str(TUNING_DIR.relative_to(PROJECT_ROOT)),
+                )
             )
 
     # Every model whose six runs exist is selected, not only those run now.

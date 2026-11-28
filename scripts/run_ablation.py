@@ -21,6 +21,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.application.analysis.ablation import ablation_run_name
 from src.application.analysis.selection import config_label
+from src.domain.experiment import TrainingRun
 from src.infrastructure.config import load_config, load_feature_config
 from src.infrastructure.model_configs import frozen_overrides
 from src.infrastructure.paths import (
@@ -29,7 +30,8 @@ from src.infrastructure.paths import (
     BASE_CONFIG_PATH,
 )
 from src.infrastructure.run_registry import require_clean_worktree
-from src.interfaces.launch import has_results, launch_run
+from src.interfaces.composition import run_launcher
+from src.interfaces.launch import has_results
 
 
 def parse_args(models: list[str]) -> argparse.Namespace:
@@ -58,13 +60,17 @@ def main() -> None:
             plan += [(model, variant, seed, overrides) for seed in seeds]
 
     print(f"{len(plan)} ablation runs")
+    launcher = run_launcher()
+    results_dir = str(ABLATION_DIR.relative_to(PROJECT_ROOT))
     for model, variant, seed, overrides in plan:
         run_name = ablation_run_name(model, variant, seed)
         if args.resume and has_results(ABLATION_DIR, run_name):
             print(f"skip {run_name} (results exist)")
             continue
         print(f"run {run_name}: {config_label(overrides)}", flush=True)
-        launch_run(model, variant, seed, run_name, overrides, ABLATION_DIR)
+        launcher.launch(
+            TrainingRun(model, variant, seed, run_name, overrides, results_dir)
+        )
 
 
 if __name__ == "__main__":

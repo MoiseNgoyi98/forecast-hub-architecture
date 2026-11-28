@@ -14,6 +14,7 @@ from typing import Any
 import pandas as pd
 
 from src.domain.evaluation import BacktestResult
+from src.domain.experiment import TrainingRun
 from src.domain.forecaster import Forecaster
 
 
@@ -125,4 +126,20 @@ class ModelStore(ABC):
 
         Raises:
             FileNotFoundError: if no run of that name is stored.
+        """
+
+
+class RunLauncher(ABC):
+    """Starts training runs, each in a process of its own.
+
+    PyTorch and LightGBM load two OpenMP runtimes that crash together, and a
+    fresh process keeps runs independent of each other.
+    """
+
+    @abstractmethod
+    def launch(self, run: TrainingRun) -> None:
+        """Train and score ``run``; returns once its results and registry row are stored.
+
+        Raises:
+            Exception: if the run fails (the adapter's own error).
         """

@@ -16,12 +16,14 @@ from src.domain.ports import (
     ModelStore,
     PanelSource,
     ResultStore,
+    RunLauncher,
     RunRegistry,
 )
 from src.infrastructure.model_configs import YamlConfigSource
 from src.infrastructure.model_factory import RegistryModelFactory
 from src.infrastructure.panel_store import ParquetPanelSource
 from src.infrastructure.paths import PROJECT_ROOT
+from src.infrastructure.process_launcher import SubprocessLauncher
 from src.infrastructure.result_store import FileResultStore
 from src.infrastructure.run_registry import CsvRunRegistry
 
@@ -54,6 +56,11 @@ def config_source() -> ConfigSource:
 def model_factory(results_dir: Path | None = None) -> ModelFactory:
     """Models registered by name; they write their training files under ``results_dir``."""
     return RegistryModelFactory(results_dir)
+
+
+def run_launcher() -> RunLauncher:
+    """Training runs started as ``train`` commands, one process per run, from the project root."""
+    return SubprocessLauncher(PROJECT_ROOT)
 
 
 def model_store(config: dict[str, Any], device: str = "cpu") -> ModelStore:

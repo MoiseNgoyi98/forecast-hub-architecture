@@ -32,14 +32,13 @@ from src.application.analysis.selection import (
     selection_score,
 )
 from src.application.experiments import ExperimentBuilder
-from src.domain.experiment import run_name_for
+from src.domain.experiment import TrainingRun, run_name_for
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import BASE_CONFIG_PATH
 from src.infrastructure.run_registry import require_clean_worktree
-from src.interfaces.composition import config_source
+from src.interfaces.composition import config_source, run_launcher
 from src.interfaces.launch import (
     has_results,
-    launch_run,
     read_metrics,
     read_summary,
     registered_seconds,
@@ -133,6 +132,7 @@ def main() -> None:
     seeds = config["stability_seeds"]
     results_dir = PROJECT_ROOT / config["paths"]["results"]
     registry = results_dir / "runs" / "runs.csv"
+    launcher = run_launcher()
 
     for model, choice in selected.items():
         for seed in seeds:
@@ -141,7 +141,9 @@ def main() -> None:
                 print(f"skip {run_name} (results exist)")
                 continue
             print(f"run {run_name}: {config_label(choice['overrides'])}", flush=True)
-            launch_run(model, tuning["group"], seed, run_name, choice["overrides"])
+            launcher.launch(
+                TrainingRun(model, tuning["group"], seed, run_name, choice["overrides"])
+            )
 
     rows, scores = [], {}
     for model, choice in selected.items():

@@ -194,33 +194,26 @@ def run(name: str, args: list[str]) -> None:
     """Run ``scripts/{name}.py`` in the current directory, without git check or training."""
     sys.path.insert(0, str(Path.cwd()))
 
-    def no_training(*launch_args: Any, **kwargs: Any) -> None:
-        raise SystemExit(f"{name} tried to launch a training run: {launch_args[:4]}")
+    def no_training(launcher: Any, run: Any) -> None:
+        raise SystemExit(f"{name} tried to launch a training run: {run.run_name}")
 
     def no_git_check(*check_args: Any, **kwargs: Any) -> None:
         """The sandbox is not a git checkout."""
 
     # Patched where they are defined, before the script imports them by name.
-    for module_name, attribute, replacement in (
-        ("src.infrastructure.run_registry", "require_clean_worktree", no_git_check),
-        ("src.interfaces.launch", "launch_run", no_training),
-    ):
-        try:
-            module = importlib.import_module(module_name)
-        except ModuleNotFoundError:
-            continue
-        if hasattr(module, attribute):
-            setattr(module, attribute, replacement)
+    importlib.import_module(
+        "src.infrastructure.run_registry"
+    ).require_clean_worktree = no_git_check
+    # Every launcher the scripts build refuses to train.
+    importlib.import_module(
+        "src.infrastructure.process_launcher"
+    ).SubprocessLauncher.launch = no_training
 
     spec = importlib.util.spec_from_file_location(name, Path("scripts") / f"{name}.py")
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
-    for attribute, replacement in (
-        ("require_clean_worktree", no_git_check),
-        ("launch_run", no_training),
-    ):
-        if hasattr(script, attribute):
-            setattr(script, attribute, replacement)
+    if hasattr(script, "require_clean_worktree"):
+        script.require_clean_worktree = no_git_check
     sys.argv = [name, *args]
     try:
         script.main()

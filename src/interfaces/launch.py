@@ -1,54 +1,18 @@
-"""Launch training runs in separate processes and collect their stored results.
+"""Stored results of the runs a batch launched (tuning grid, seeds, ablation).
 
-Each run is one call of scripts/train.py in a fresh interpreter: PyTorch and
-LightGBM load two OpenMP runtimes that crash together, and a fresh process also
-keeps runs independent of each other.
+The runs themselves are started through the ``RunLauncher`` port
+(``src/infrastructure/process_launcher.py``, one process per run); these
+readers collect their scores, training summaries and registered times.
 """
 
 from __future__ import annotations
 
-import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
-from src.infrastructure.paths import PROJECT_ROOT
-
-TRAIN_SCRIPT = PROJECT_ROOT / "scripts" / "train.py"
 PERIOD = "val"
-
-
-def launch_run(
-    model: str,
-    group: str,
-    seed: int,
-    run_name: str,
-    overrides: dict[str, Any],
-    results_dir: Path | None = None,
-    official: bool = True,
-) -> None:
-    """Train and score one run in its own process; fails if the run fails."""
-    command = [
-        sys.executable,
-        str(TRAIN_SCRIPT),
-        "--model",
-        model,
-        "--group",
-        group,
-        "--seed",
-        str(seed),
-        "--run-name",
-        run_name,
-    ]
-    for path, value in overrides.items():
-        command += ["--set", f"{path}={value}"]
-    if results_dir is not None:
-        command += ["--results-dir", str(results_dir.relative_to(PROJECT_ROOT))]
-    if official:
-        command.append("--official")
-    subprocess.run(command, cwd=PROJECT_ROOT, check=True)
 
 
 def has_results(results_dir: Path, run_name: str) -> bool:

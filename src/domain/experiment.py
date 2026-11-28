@@ -8,7 +8,7 @@ for the final refit, the seed of a stability run). They are assembled by
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 LIGHTGBM = "lgbm"
@@ -27,6 +27,24 @@ class Experiment:
     group: str
     model_config: dict[str, Any]
     config: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class TrainingRun:
+    """A request to train and score one run in its own process.
+
+    ``results_dir`` is the results root of the run, given relative to the
+    project root as the ``--results-dir`` option takes it; ``None`` keeps the
+    main results. ``official`` refuses the run unless the sources are committed.
+    """
+
+    model: str
+    group: str
+    seed: int
+    run_name: str
+    overrides: dict[str, Any] = field(default_factory=dict)
+    results_dir: str | None = None
+    official: bool = True
 
 
 def run_name_for(model: str, group: str, seed: int | None = None) -> str:

@@ -3,7 +3,7 @@
 PyTorch and LightGBM load two different OpenMP runtimes, which crash or deadlock
 once both have run in one process. Each builder therefore imports its model
 family only when it is called, and every run happens in its own process (one
-call of scripts/train.py per run). Registering the builders imports neither
+``train`` command per run). Registering the builders imports neither
 framework.
 """
 

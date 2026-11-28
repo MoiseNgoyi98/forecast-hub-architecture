@@ -31,7 +31,7 @@ def load_model_config(model: str) -> dict[str, Any]:
 def frozen_overrides(model: str, final_dir: Path = FINAL_CONFIG_DIR) -> dict[str, Any]:
     """Settings of configs/final/{model}.yaml as overrides of configs/models/{model}.yaml.
 
-    scripts/train.py builds its configuration from configs/models/ plus
+    The ``train`` command builds its configuration from configs/models/ plus
     overrides, so the frozen file is replayed through its selected overrides.
     The result is checked against the frozen file: a hand edit of either file
     then fails here instead of training a configuration that was never selected.
