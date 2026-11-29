@@ -11,5 +11,6 @@ __pycache__/
 .ruff_cache/
 .import_linter_cache/
 .coverage
+.coverage.*
 coverage.xml
 htmlcov/

@@ -1,0 +1,19 @@
+# Coverage of src/, including the Python processes the tests start: the
+# commands run in the sandbox copies of the project, the reproduce.sh sandbox,
+# the LightGBM worker and the fresh-interpreter checks.
+#     pytest -m "" --cov --cov-report=term-missing
+[run]
+# By package name, not by directory: a sandbox imports its own copy of src/.
+source_pkgs = src
+parallel = true
+patch = subprocess
+
+[paths]
+# The sandboxes are copies of the project in temporary directories; their
+# src/ is reported as the project's.
+source =
+    src/
+    */src/
+
+[report]
+skip_empty = true
