@@ -1,0 +1,34 @@
+%% The system in one picture: entry points, layers and what each layer holds.
+flowchart TB
+    analyst["Analyst"] -->|"python -m src.interfaces.cli &lt;command&gt;<br/>scripts/reproduce.sh"| cli
+    client["Client"] -->|"HTTP, JSON"| api
+
+    subgraph interfaces ["interfaces"]
+        cli["Command line<br/>16 commands"]
+        api["REST API<br/>FastAPI, in a container"]
+        composition["Composition root<br/>builds the adapters"]
+    end
+    subgraph application ["application"]
+        usecases["Use cases<br/>panel, training, backtest, tuning,<br/>ablation, test evaluation, analysis"]
+        service["ForecastService<br/>(serving facade)"]
+    end
+    subgraph infrastructure ["infrastructure"]
+        adapters["Adapters<br/>files, Parquet, YAML, run registry,<br/>PyTorch, LightGBM, figures, documents"]
+    end
+    subgraph domain ["domain"]
+        rules["Rules and ports<br/>periods and test lock, availability, metrics,<br/>baselines, leakage guard, ports"]
+    end
+
+    cli --> usecases
+    cli --> composition
+    api --> service
+    composition --> adapters
+    usecases --> rules
+    service --> rules
+    adapters --> rules
+    adapters --> files[("data/, models/, results/,<br/>configs/, docs/forecasting/")]
+
+    classDef entry fill:#dbe9f6,stroke:#2b5d8a,color:#222
+    classDef core fill:#e3f4ec,stroke:#009E73,color:#222
+    class analyst,client entry
+    class rules core

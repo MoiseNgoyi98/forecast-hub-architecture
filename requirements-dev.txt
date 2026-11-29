@@ -2,6 +2,8 @@
 # (on top of requirements.txt).
 -r requirements.txt
 httpx==0.29.0
+# Starlette's test client (FastAPI's TestClient) uses httpx2.
+httpx2==2.16.2
 import-linter==2.17
 pytest-cov==7.1.0
 radon==6.0.1

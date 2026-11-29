@@ -1,91 +1,50 @@
-# Retail Forecasting — Corporación Favorita
+# forecast-hub
 
-Deep Learning project, Politecnico di Bari (exam session 2026_VII).
+Daily sales forecasts for 50 store-family series of the Corporación Favorita
+data (10 stores, 5 product families), 7, 14 and 28 days ahead: a clean panel
+built from the Kaggle files, seasonal-naive baselines, a GRU, a compact
+Transformer and LightGBM evaluated on rolling origins, one locked test
+evaluation, and a REST API that serves the frozen models.
 
-## Objective
+The code is a layered (hexagonal) redesign of a forecasting study, done
+without changing a single forecast, score or written file: every step was
+checked against golden masters recorded before the first change. The study
+itself (protocol, data, results) is in [`docs/forecasting/`](docs/forecasting/protocol.md);
+the architecture is in [`docs/architecture/architecture.md`](docs/architecture/architecture.md).
 
-Forecast daily sales per **store × product family** in the Kaggle
-[Store Sales — Time Series Forecasting](https://www.kaggle.com/competitions/store-sales-time-series-forecasting)
-(Corporación Favorita) dataset, 7, 14 and 28 days ahead. We compare a
-seasonal-naive baseline with deep-learning models written and trained from
-scratch in PyTorch.
+## Architecture
 
-Split (chronological): train 2013-01-01 → 2016-03-31, validation
-2016-04-01 → 2016-12-31, test 2017-01-01 → 2017-08-15 (locked).
+![Layers and entry points](docs/architecture/diagrams/overview.png)
 
-## Pipeline overview
+- **domain**: the rules of the study (periods and the test lock, column
+  availability, metrics, the baselines, the leakage guard) and the ports
+  through which everything else is reached. No framework, no file access.
+- **application**: the use cases (panel, training and backtest, tuning,
+  ablation, test evaluation, analysis) and the forecast service. They take
+  data and ports and return results.
+- **infrastructure**: the adapters: files, Parquet, YAML, the run registry,
+  PyTorch, LightGBM, figures and generated documents.
+- **interfaces**: the command line, the REST API and the composition root,
+  the one place that builds adapters.
 
-Each stage names the command or module that implements it. The test period is
-kept apart and joins the pipeline only at the single test evaluation, after
-every setting has been frozen. Diamonds mark the two decision points, both
-taken on validation scores only. The Mermaid sources are in
-`docs/forecasting/figures/*.mmd`.
-
-```mermaid
-flowchart TD
-    raw["Raw Kaggle CSV files<br/>data/raw"] --> audit["Data audit<br/>command audit"]
-    audit --> subset["Subset: 10 stores x 5 families, chosen on train only<br/>command select-subset"]
-    subset --> panel["Clean daily panel and schema<br/>command build-panel"]
-    panel --> split["Chronological split: train / validation / test locked<br/>periods.py"]
-    split --> feats["Features and windows, scalers fitted on train<br/>command build-features"]
-    feats --> models["Models: 3 seasonal-naive baselines, GRU,<br/>compact Transformer, LightGBM"]
-    models --> harness["Rolling-origin harness, h = 7, 14, 28 days<br/>backtest.py"]
-    harness --> val["Validation: fair tuning and 3 seeds<br/>commands grid, seeds"]
-    val --> select{"Model selection<br/>validation scores only"}
-    select --> ablation["Feature ablation A / B / C<br/>command ablation"]
-    ablation --> rule{"Ablation rule<br/>feature group per model"}
-    rule --> freeze["Freeze: configs/final<br/>git tag pre-test-freeze"]
-    freeze --> testeval["Refit on train + validation,<br/>single test evaluation<br/>command evaluate-test"]
-    locked[("Test period 2017-01-01 to 2017-08-15<br/>locked until this step")] -.->|"opened once"| testeval
-    testeval --> analysis["Analysis and report<br/>command analysis"]
-
-    classDef decision fill:#fff4d6,stroke:#b8860b,color:#222
-    classDef lockedNode fill:#fde2e2,stroke:#b22222,color:#222,stroke-width:2px
-    class select,rule decision
-    class locked lockedNode
-```
-
-![Pipeline overview](docs/forecasting/figures/pipeline.png)
-
-*Figure 1. Pipeline from the raw CSV files to the analysis; the test period is opened once.*
-
-### Protocol timeline
-
-The modelled data start on 2013-01-02 because January 1 is a closed day
-(`docs/forecasting/decisions.md`, D3-D4). Every origin is a day; its 28 target days stay
-inside the evaluated period.
-
-```mermaid
-flowchart LR
-    train["Train<br/>2013-01-02 to 2016-03-31<br/>fit models, scalers, encoders"] --> val["Validation<br/>2016-04-01 to 2016-12-31<br/>248 daily origins"]
-    val --> test["Test, locked<br/>2017-01-01 to 2017-08-15<br/>200 daily origins"]
-
-    classDef trainNode fill:#dbe9f6,stroke:#2b5d8a,color:#222
-    classDef valNode fill:#fff4d6,stroke:#b8860b,color:#222
-    classDef lockedNode fill:#fde2e2,stroke:#b22222,color:#222,stroke-width:2px
-    class train trainNode
-    class val valNode
-    class test lockedNode
-```
-
-![Protocol timeline](docs/forecasting/figures/protocol_timeline.png)
-
-*Figure 2. Chronological train / validation / test periods and the number of daily forecast origins.*
+Seven import contracts keep the dependencies pointing inwards
+(`lint-imports`, also run by the test suite). Patterns, sequences, data rules
+and the 17 architecture decision records: [`architecture.md`](docs/architecture/architecture.md).
 
 ## Installation
 
-Requires Python 3.11 and [uv](https://docs.astral.sh/uv/).
+Python 3.11 and [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv venv --python 3.11 .venv
 source .venv/bin/activate
-uv pip install -r requirements.txt
-pytest -q
+uv pip install -r requirements-dev.txt     # requirements.txt plus the test and measurement tools
 ```
 
 ## Data
 
-The dataset is not versioned (`data/raw/*` is git-ignored).
+The Kaggle data may not be redistributed: `data/` is not under version
+control and is never copied into the container.
 
 1. Join the Kaggle competition
    [store-sales-time-series-forecasting](https://www.kaggle.com/competitions/store-sales-time-series-forecasting)
@@ -99,109 +58,72 @@ unzip store-sales-time-series-forecasting.zip -d data/raw/
 rm store-sales-time-series-forecasting.zip
 ```
 
-`data/raw/` then contains 7 CSV files. We use `train.csv`, `stores.csv`,
-`oil.csv`, `holidays_events.csv` and `transactions.csv`.
-**`test.csv` and `sample_submission.csv` are never used:** they belong to the
-Kaggle submission and have no sales labels. Our test set is the last period of
-`train.csv` (2017-01-01 → 2017-08-15).
+The pipeline reads `train.csv`, `stores.csv`, `oil.csv`, `holidays_events.csv`
+and `transactions.csv`. **`test.csv` and `sample_submission.csv` are never
+read** (the code refuses them): they belong to the Kaggle submission. The test
+period is the last part of `train.csv`, 2017-01-01 to 2017-08-15.
 
-## Structure
+## Command line
 
-```
-configs/          YAML configurations (base.yaml, features.yaml, models/, final/, test.yaml)
-data/raw/         original Kaggle CSV files (not versioned)
-data/processed/   processed datasets (not versioned)
-src/              source code: data, features, models, train, eval, analysis, utils
-scripts/          reproduce.sh: the whole pipeline, one command after another
-Dockerfile        container of the forecast service (compose.yaml mounts data and models)
-tests/            pytest tests
-results/          metrics, predictions, figures, run registry (results/runs/runs.csv)
-models/           fitted scalers and checkpoints (*.pt not versioned)
-docs/             protocol, data card, decision log and result notes
-docs/forecasting/figures/     pipeline and protocol diagrams (Mermaid sources and PNG)
-report/           written report
-```
-
-## Results
-
-Test period 2017-01-01 → 2017-08-15 (200 daily origins), evaluated once after every setting was frozen. WAPE = total absolute error / total actual sales over the scored rows (lower is better); learned models: mean ± std over 3 seeds, refitted on train + validation. Gain = relative WAPE reduction against `naive_lag7` (seasonal-naive: the last observed value of the same weekday).
-
-| model | seeds | WAPE h = 7 | WAPE h = 14 | WAPE h = 28 | gain vs naive_lag7, h = 7 | gain vs naive_lag7, h = 14 | gain vs naive_lag7, h = 28 |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `naive_lag7` | 1 | 0.1790 | 0.1769 | 0.1551 | reference | reference | reference |
-| `naive_mean4w` | 1 | 0.1501 | 0.1476 | 0.1521 | +16.1% | +16.6% | +1.9% |
-| `gru_B` | 3 | 0.1151 ± 0.0051 | 0.1169 ± 0.0054 | 0.1168 ± 0.0045 | +35.7% | +33.9% | +24.7% |
-| `transformer_B` | 3 | 0.1172 ± 0.0023 | 0.1181 ± 0.0022 | 0.1171 ± 0.0023 | +34.5% | +33.3% | +24.5% |
-| `lgbm_B` | 3 | 0.1197 ± 0.0004 | 0.1199 ± 0.0005 | 0.1191 ± 0.0008 | +33.1% | +32.2% | +23.2% |
-
-Main deep learning model: **gru**, chosen on the validation period before the test period was opened, with the pre-registered rule: mean score gru 0.1138 (std 0.0017), transformer 0.1128 (std 0.0009); gap 0.0011, larger std 0.0017: gap smaller than the seed spread, so gru (simpler) is kept.
-
-Source: `results/test/test_summary.csv` (MAE, RMSE, MASE and the other baselines are there too); details in `docs/forecasting/test_results.md`.
-
-## Reproduction
-
-`scripts/reproduce.sh` runs the whole pipeline in order: data check, audit,
-subset, panel, features, baselines, tuning grid, seeds, model comparison,
-ablation, test evaluation, analysis and environment report. Every step can be
-skipped (`--skip grid,seeds`) or run alone (`--only analysis`); `--list`
-prints the steps.
+Every action is a command of one interface:
 
 ```bash
-source .venv/bin/activate
-bash scripts/reproduce.sh                   # every step except the test evaluation
-```
-
-The test evaluation is locked: it runs only with `--unlock-test`, on the
-commit tagged `pre-test-freeze`, and refuses to run a second time once test
-results exist (`docs/forecasting/protocol.md`). Without the flag, the stored results in
-`results/test/` are used.
-
-### Command-line interface
-
-Every step is a command of one interface; `scripts/reproduce.sh` calls them in
-order.
-
-```bash
-python -m src.interfaces.cli --list              # the commands
+python -m src.interfaces.cli --list              # the 16 commands
 python -m src.interfaces.cli train --help        # options of one command
 python -m src.interfaces.cli train --model gru --group B
 python -m src.interfaces.cli compare --runs naive_lag364 gru_B lgbm_B
 ```
 
-| step | command |
-|---|---|
-| audit | `audit` |
-| subset | `select-subset` |
-| panel | `build-panel` |
-| features | `build-features` |
-| baselines | `baseline [--official]` |
+`scripts/reproduce.sh` runs the whole pipeline in order, from the raw files
+to the analysis:
+
+```bash
+bash scripts/reproduce.sh                   # every step except the test evaluation
+bash scripts/reproduce.sh --list            # the steps
+bash scripts/reproduce.sh --only analysis   # one step (or --skip grid,seeds)
+```
+
+| Step | Command |
+|------|---------|
+| data audit | `audit` |
+| subset of 10 stores x 5 families, chosen on train | `select-subset` |
+| clean daily panel and data card | `build-panel` |
+| features, scalers fitted on train | `build-features` |
+| seasonal-naive baselines | `baseline [--official]` |
 | one training run | `train --model ... [--group] [--set] [--seed] [--official]` |
 | tuning grid | `grid [--models] [--resume]` |
-| seeds | `seeds [--resume]` |
+| seeds and model selection | `seeds [--resume]` |
 | comparison | `compare [--runs]` |
-| ablation | `ablation [--models] [--resume] [--runs-only \| --summary-only]` |
+| feature ablation | `ablation [--models] [--resume] [--runs-only \| --summary-only]` |
 | test evaluation | `evaluate-test --unlock-test [--resume]` |
 | test summary | `summarize-test` |
-| analysis | `analysis` |
-| environment | `report-env` |
+| model analysis | `analysis` |
+| environment and compute budget | `report-env` |
+| one forecast | `forecast --store ... --family ... [--model] --origin ...` |
+| REST API | `serve [--host] [--port]` |
 
-### Forecast service, REST API and container
+The test evaluation is locked: it runs only with `--unlock-test`, on the
+commit tagged `pre-test-freeze`, with no uncommitted source change, and
+refuses a second evaluation once test results exist
+([`protocol.md`](docs/forecasting/protocol.md)). It was run once, on
+2026-11-16; its results are in `results/test/`.
 
-The stored final models answer forecast requests for one series, one model
-and one origin up to the validation end (2016-12-31): forecasts only, no
-training, no scoring, no sales after the validation end
-(`docs/architecture/04_api.md`).
+## Forecast service, REST API and container
+
+The final models answer forecast requests for one series, one model and one
+origin up to the validation end (2016-12-31): forecasts only, never training
+or scoring, and no sales after the validation end.
 
 ```bash
 python -m src.interfaces.cli forecast --store 44 --family "GROCERY I" --origin 2016-12-31
-python -m src.interfaces.cli serve       # REST API on http://127.0.0.1:8000, docs at /docs
+python -m src.interfaces.cli serve       # http://127.0.0.1:8000, interactive docs at /docs
 curl -X POST http://127.0.0.1:8000/forecast -H "content-type: application/json" \
   -d '{"store_nbr": 44, "family": "GROCERY I", "model": "gru_B", "origin": "2016-12-31"}'
 ```
 
-Endpoints: `GET /health`, `GET /models` (LightGBM is listed but not served:
-no saved model), `GET /series`, `POST /forecast`. The container holds the
-code only; the panel and the models are mounted read-only:
+Endpoints: `GET /health`, `GET /models` (LightGBM is listed but refused with
+409: no saved model), `GET /series`, `POST /forecast`. The container holds
+the code only; the panel and the models are mounted read-only:
 
 ```bash
 docker build -t forecast-hub-api .
@@ -211,22 +133,82 @@ docker run --rm -p 8000:8000 \
   forecast-hub-api                       # or: docker compose up --build
 ```
 
-Compute time of every reported run (training, inference and scoring) is in
-`docs/forecasting/compute_budget.md`: 113.6 minutes (1.89 hours) over 104 runs. Hardware
-and software are in `docs/forecasting/environment.md`: Apple M5, 16 GB RAM, macOS 26.5.1,
-Python 3.11.17, training devices CPU and MPS (Apple GPU through PyTorch). Seeds: 42 for
-single runs, 42, 123 and 2026 for the stability runs; all settings are in
-`configs/`.
+The image is 1,185 MiB unpacked (1.16 GiB, 1.24 GB), CPU-only PyTorch. A cold
+request (a new model and origin) takes 122 ms at the 95th percentile over
+HTTP, 171 ms in the container; details in [`04_api.md`](docs/architecture/04_api.md).
 
-## Documentation
+## Tests and measurements
 
-| file | content |
-|---|---|
-| [`docs/forecasting/protocol.md`](docs/forecasting/protocol.md) | split, forecast origins, horizons, metrics, refit policy, test access |
-| [`docs/forecasting/data_card.md`](docs/forecasting/data_card.md) | panel columns, availability at the origin, external and auxiliary variables |
-| [`docs/forecasting/audit_report.md`](docs/forecasting/audit_report.md) | data audit of the raw files |
-| [`docs/forecasting/decisions.md`](docs/forecasting/decisions.md) | every design decision with its reason and the alternatives |
-| [`docs/forecasting/ablation_notes.md`](docs/forecasting/ablation_notes.md) | feature ablation A / B / C and one-variable ablation |
-| [`docs/forecasting/test_results.md`](docs/forecasting/test_results.md) | single test evaluation: tables per horizon, validation vs test |
-| [`docs/forecasting/analysis_notes.md`](docs/forecasting/analysis_notes.md) | model analysis: series, slices, holidays, promotions, failures, limitations |
-| [`docs/forecasting/environment.md`](docs/forecasting/environment.md), [`docs/forecasting/compute_budget.md`](docs/forecasting/compute_budget.md) | hardware, software and compute time |
+```bash
+pytest -q                          # default suite: 435 tests, under a minute
+pytest -q -m ""                    # full suite: 510 tests, about 5 minutes
+pytest -q -m "" --cov              # coverage of src/, subprocesses included (.coveragerc)
+lint-imports                       # the seven dependency contracts
+radon cc -a -s src; radon mi -s src
+```
+
+The full suite includes the golden masters (forecasts, scores, training runs
+and the panel, compared exactly), the golden outputs (every command of the
+pipeline run in a sandbox copy of the project, every written file compared),
+the leakage and test-lock tests, and the container (skipped without Docker).
+Tests that need `data/` or `models/` are skipped when they are missing.
+Measured results of the six quality attributes:
+[`quality_scenarios.md`](docs/architecture/quality_scenarios.md); the code
+before and after the redesign: [`before_after.md`](docs/architecture/before_after.md).
+
+## Forecasting results
+
+Test period 2017-01-01 to 2017-08-15 (200 daily origins), evaluated once
+after every setting was frozen. WAPE = total absolute error / total actual
+sales over the scored rows (lower is better); learned models: mean ± std over
+3 seeds, refitted on train + validation. Gain = relative WAPE reduction
+against `naive_lag7` (the last observed value of the same weekday).
+
+| model | seeds | WAPE h = 7 | WAPE h = 14 | WAPE h = 28 | gain vs naive_lag7, h = 7 | gain vs naive_lag7, h = 14 | gain vs naive_lag7, h = 28 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `naive_lag7` | 1 | 0.1790 | 0.1769 | 0.1551 | reference | reference | reference |
+| `naive_mean4w` | 1 | 0.1501 | 0.1476 | 0.1521 | +16.1% | +16.6% | +1.9% |
+| `gru_B` | 3 | 0.1151 ± 0.0051 | 0.1169 ± 0.0054 | 0.1168 ± 0.0045 | +35.7% | +33.9% | +24.7% |
+| `transformer_B` | 3 | 0.1172 ± 0.0023 | 0.1181 ± 0.0022 | 0.1171 ± 0.0023 | +34.5% | +33.3% | +24.5% |
+| `lgbm_B` | 3 | 0.1197 ± 0.0004 | 0.1199 ± 0.0005 | 0.1191 ± 0.0008 | +33.1% | +32.2% | +23.2% |
+
+Main model: **GRU**, chosen on the validation period before the test period
+was opened (pre-registered rule: the GRU and the Transformer differed by less
+than the spread over seeds, so the simpler model was kept). Source:
+`results/test/test_summary.csv`; details in
+[`test_results.md`](docs/forecasting/test_results.md).
+
+The forecasting study was a Deep Learning project at Politecnico di Bari
+(exam session 2026_VII). Its pipeline, from the raw files to the analysis, is
+drawn in [`pipeline_horizontal.png`](docs/forecasting/figures/pipeline_horizontal.png)
+and its periods in [`protocol_timeline.png`](docs/forecasting/figures/protocol_timeline.png).
+Its documents:
+
+| Document | Content |
+|----------|---------|
+| [`protocol.md`](docs/forecasting/protocol.md) | split, forecast origins, horizons, metrics, refit policy, test access |
+| [`data_card.md`](docs/forecasting/data_card.md) | panel columns, availability at the origin, external variables |
+| [`audit_report.md`](docs/forecasting/audit_report.md) | data audit of the raw files |
+| [`decisions.md`](docs/forecasting/decisions.md) | every design decision of the study, with its reason and the alternatives |
+| [`ablation_notes.md`](docs/forecasting/ablation_notes.md) | feature ablation A / B / C and one-variable ablation |
+| [`test_results.md`](docs/forecasting/test_results.md) | the single test evaluation, per horizon, validation vs test |
+| [`analysis_notes.md`](docs/forecasting/analysis_notes.md) | series, slices, holidays, promotions, failures, limitations |
+| [`environment.md`](docs/forecasting/environment.md), [`compute_budget.md`](docs/forecasting/compute_budget.md) | hardware, software, compute time (113.6 minutes over 104 runs) |
+
+## Repository layout
+
+```
+src/domain/           rules, models without frameworks, ports
+src/application/      use cases, forecast service
+src/infrastructure/   adapters: files, PyTorch, LightGBM, figures, documents
+src/interfaces/       command line, commands, REST API, composition root
+configs/              base, features, models, tuning, ablation, test plan, frozen final settings, serving
+scripts/reproduce.sh  the whole pipeline
+tests/                unit, golden-master and golden-output tests
+results/              scores, tables, figures, run registry (results/runs/runs.csv)
+models/               scalers (versioned) and trained networks (not versioned)
+data/                 raw and processed data (not versioned)
+docs/architecture/    architecture, quality scenarios, before/after, step measurements, ADRs, diagrams
+docs/forecasting/     the forecasting study: protocol, data, results, decisions
+Dockerfile, compose.yaml, requirements-serve.txt   the forecast-service container
+```

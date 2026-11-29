@@ -251,6 +251,7 @@ Smaller decisions, one row each: [`decision_log.md`](decision_log.md).
 | [`03_use_cases.md`](03_use_cases.md) | the scripts' logic moved into use cases and commands |
 | [`04_api.md`](04_api.md) | forecast service, REST API, container, latency |
 | [`quality_scenarios.md`](quality_scenarios.md) | the six quality attributes as scenarios, measured on the final code |
+| [`before_after.md`](before_after.md) | the code at the start and after each step, in one table |
 | `step2_plan.md` to `step6_plan.md` | the plan of each step, as approved before it started |
 | [`adr/`](adr/), [`decision_log.md`](decision_log.md) | decisions (section 7) |
 | [`diagrams/`](diagrams/) | Mermaid sources and rendered images of this document |
