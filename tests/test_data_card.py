@@ -1,8 +1,8 @@
-"""The provenance section of docs/data_card.md matches its generator."""
+"""The provenance section of docs/forecasting/data_card.md matches its generator."""
 
 from __future__ import annotations
 
-from src.infrastructure.paths import PROJECT_ROOT
+from src.infrastructure.paths import FORECASTING_DOCS
 from src.infrastructure.reporting.data_card import EXTERNAL_VARIABLES_SECTION
 
 SECTION = EXTERNAL_VARIABLES_SECTION
@@ -36,5 +36,5 @@ def test_section_documents_every_field_for_each_variable() -> None:
 def test_data_card_contains_the_generated_section() -> None:
     # The card is rebuilt only with the panel; this keeps the committed card
     # identical to what the build-panel command would write.
-    card = (PROJECT_ROOT / "docs" / "data_card.md").read_text(encoding="utf-8")
+    card = (FORECASTING_DOCS / "data_card.md").read_text(encoding="utf-8")
     assert "\n".join(SECTION) in card

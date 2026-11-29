@@ -19,7 +19,7 @@ Each stage names the command or module that implements it. The test period is
 kept apart and joins the pipeline only at the single test evaluation, after
 every setting has been frozen. Diamonds mark the two decision points, both
 taken on validation scores only. The Mermaid sources are in
-`docs/figures/*.mmd`.
+`docs/forecasting/figures/*.mmd`.
 
 ```mermaid
 flowchart TD
@@ -45,14 +45,14 @@ flowchart TD
     class locked lockedNode
 ```
 
-![Pipeline overview](docs/figures/pipeline.png)
+![Pipeline overview](docs/forecasting/figures/pipeline.png)
 
 *Figure 1. Pipeline from the raw CSV files to the analysis; the test period is opened once.*
 
 ### Protocol timeline
 
 The modelled data start on 2013-01-02 because January 1 is a closed day
-(`docs/decisions.md`, D3-D4). Every origin is a day; its 28 target days stay
+(`docs/forecasting/decisions.md`, D3-D4). Every origin is a day; its 28 target days stay
 inside the evaluated period.
 
 ```mermaid
@@ -68,7 +68,7 @@ flowchart LR
     class test lockedNode
 ```
 
-![Protocol timeline](docs/figures/protocol_timeline.png)
+![Protocol timeline](docs/forecasting/figures/protocol_timeline.png)
 
 *Figure 2. Chronological train / validation / test periods and the number of daily forecast origins.*
 
@@ -118,7 +118,7 @@ tests/            pytest tests
 results/          metrics, predictions, figures, run registry (results/runs/runs.csv)
 models/           fitted scalers and checkpoints (*.pt not versioned)
 docs/             protocol, data card, decision log and result notes
-docs/figures/     pipeline and protocol diagrams (Mermaid sources and PNG)
+docs/forecasting/figures/     pipeline and protocol diagrams (Mermaid sources and PNG)
 report/           written report
 ```
 
@@ -136,7 +136,7 @@ Test period 2017-01-01 → 2017-08-15 (200 daily origins), evaluated once after 
 
 Main deep learning model: **gru**, chosen on the validation period before the test period was opened, with the pre-registered rule: mean score gru 0.1138 (std 0.0017), transformer 0.1128 (std 0.0009); gap 0.0011, larger std 0.0017: gap smaller than the seed spread, so gru (simpler) is kept.
 
-Source: `results/test/test_summary.csv` (MAE, RMSE, MASE and the other baselines are there too); details in `docs/test_results.md`.
+Source: `results/test/test_summary.csv` (MAE, RMSE, MASE and the other baselines are there too); details in `docs/forecasting/test_results.md`.
 
 ## Reproduction
 
@@ -153,7 +153,7 @@ bash scripts/reproduce.sh                   # every step except the test evaluat
 
 The test evaluation is locked: it runs only with `--unlock-test`, on the
 commit tagged `pre-test-freeze`, and refuses to run a second time once test
-results exist (`docs/protocol.md`). Without the flag, the stored results in
+results exist (`docs/forecasting/protocol.md`). Without the flag, the stored results in
 `results/test/` are used.
 
 ### Command-line interface
@@ -212,8 +212,8 @@ docker run --rm -p 8000:8000 \
 ```
 
 Compute time of every reported run (training, inference and scoring) is in
-`docs/compute_budget.md`: 113.6 minutes (1.89 hours) over 104 runs. Hardware
-and software are in `docs/environment.md`: Apple M5, 16 GB RAM, macOS 26.5.1,
+`docs/forecasting/compute_budget.md`: 113.6 minutes (1.89 hours) over 104 runs. Hardware
+and software are in `docs/forecasting/environment.md`: Apple M5, 16 GB RAM, macOS 26.5.1,
 Python 3.11.17, training devices CPU and MPS (Apple GPU through PyTorch). Seeds: 42 for
 single runs, 42, 123 and 2026 for the stability runs; all settings are in
 `configs/`.
@@ -222,11 +222,11 @@ single runs, 42, 123 and 2026 for the stability runs; all settings are in
 
 | file | content |
 |---|---|
-| [`docs/protocol.md`](docs/protocol.md) | split, forecast origins, horizons, metrics, refit policy, test access |
-| [`docs/data_card.md`](docs/data_card.md) | panel columns, availability at the origin, external and auxiliary variables |
-| [`docs/audit_report.md`](docs/audit_report.md) | data audit of the raw files |
-| [`docs/decisions.md`](docs/decisions.md) | every design decision with its reason and the alternatives |
-| [`docs/ablation_notes.md`](docs/ablation_notes.md) | feature ablation A / B / C and one-variable ablation |
-| [`docs/test_results.md`](docs/test_results.md) | single test evaluation: tables per horizon, validation vs test |
-| [`docs/analysis_notes.md`](docs/analysis_notes.md) | model analysis: series, slices, holidays, promotions, failures, limitations |
-| [`docs/environment.md`](docs/environment.md), [`docs/compute_budget.md`](docs/compute_budget.md) | hardware, software and compute time |
+| [`docs/forecasting/protocol.md`](docs/forecasting/protocol.md) | split, forecast origins, horizons, metrics, refit policy, test access |
+| [`docs/forecasting/data_card.md`](docs/forecasting/data_card.md) | panel columns, availability at the origin, external and auxiliary variables |
+| [`docs/forecasting/audit_report.md`](docs/forecasting/audit_report.md) | data audit of the raw files |
+| [`docs/forecasting/decisions.md`](docs/forecasting/decisions.md) | every design decision with its reason and the alternatives |
+| [`docs/forecasting/ablation_notes.md`](docs/forecasting/ablation_notes.md) | feature ablation A / B / C and one-variable ablation |
+| [`docs/forecasting/test_results.md`](docs/forecasting/test_results.md) | single test evaluation: tables per horizon, validation vs test |
+| [`docs/forecasting/analysis_notes.md`](docs/forecasting/analysis_notes.md) | model analysis: series, slices, holidays, promotions, failures, limitations |
+| [`docs/forecasting/environment.md`](docs/forecasting/environment.md), [`docs/forecasting/compute_budget.md`](docs/forecasting/compute_budget.md) | hardware, software and compute time |

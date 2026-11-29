@@ -14,7 +14,7 @@ the `analysis` command; settings: `configs/analysis.yaml`; tables:
 - **Forecast of a learned model.** The forecast of `gru_B`, `transformer_B`,
   `lgbm_B` and `gru_A` is the mean of the forecasts of its three seeds (42,
   123, 2026). The WAPE of this averaged forecast is a little lower than the
-  mean of the three per-seed WAPEs reported in `docs/test_results.md`: for
+  mean of the three per-seed WAPEs reported in `docs/forecasting/test_results.md`: for
   example, `gru_B` at h = 7 days has 0.1139 vs 0.1151
   (`results/analysis/overall_test.csv` lists both).
 - **Horizons.** Tables report h = 7, 14 and 28 days, and slices h = 7 and
@@ -224,7 +224,7 @@ when reading this:
 
 ## External features
 
-Summary of `docs/ablation_notes.md` (validation, GRU, mean over three seeds),
+Summary of `docs/forecasting/ablation_notes.md` (validation, GRU, mean over three seeds),
 with the test check:
 
 - **Promotions** (`onpromotion`, known in advance). On validation, adding

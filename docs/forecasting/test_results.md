@@ -1,6 +1,6 @@
 # Test results
 
-Single evaluation on the held-out test period, run as fixed in `docs/protocol.md`
+Single evaluation on the held-out test period, run as fixed in `docs/forecasting/protocol.md`
 ("Test evaluation (pre-registered)") and `configs/test.yaml`.
 
 - **Origins:** 200 daily origins, 2016-12-31 ... 2017-07-18; targets
@@ -25,7 +25,7 @@ Single evaluation on the held-out test period, run as fixed in `docs/protocol.md
 
 One code fix was needed while running the evaluation (a process crash, not a
 change of any setting); all runs were then repeated on the fixed code, as the
-protocol requires. Details: `docs/decisions.md`, 2026-11-16.
+protocol requires. Details: `docs/forecasting/decisions.md`, 2026-11-16.
 
 ## Scores at h = 7, 14 and 28 days
 
@@ -55,7 +55,7 @@ protocol requires. Details: `docs/decisions.md`, 2026-11-16.
 
 MAE and RMSE are in units of sales per series and day.
 
-![Test WAPE by horizon](../results/figures/test_wape_by_horizon.png)
+![Test WAPE by horizon](../../results/figures/test_wape_by_horizon.png)
 
 `results/figures/test_wape_by_horizon.png`: WAPE for h = 1 ... 28 days (mean
 over seeds, band = min-max over seeds). The four learned models stay between
@@ -166,4 +166,4 @@ residuals) belongs to the model analysis.
 GRU group B 52.5-52.9 s per run, Transformer 46.7-49.3 s, LightGBM 27.5-27.9 s,
 GRU group A 72.7-75.2 s (12 epochs), baselines 1.9-2.7 s. The networks ran on
 the Apple M5 GPU (MPS), LightGBM and the baselines on the CPU. Totals by model,
-including the runs repeated after the code fix: `docs/compute_budget.md`.
+including the runs repeated after the code fix: `docs/forecasting/compute_budget.md`.

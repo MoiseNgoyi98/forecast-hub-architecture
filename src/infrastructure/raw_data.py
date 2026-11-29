@@ -10,7 +10,7 @@ import pandas as pd
 from src.infrastructure.config import load_config
 from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
 
-# Principle P5 (docs/decisions.md): these Kaggle files hold the competition test period and
+# Principle P5 (docs/forecasting/decisions.md): these Kaggle files hold the competition test period and
 # must never be read, not even by accident through a generic loader.
 FORBIDDEN_FILES = frozenset({"test", "sample_submission"})
 
@@ -69,7 +69,7 @@ def load_raw(name: str, raw_dir: Path | None = None) -> pd.DataFrame:
     """
     if name in FORBIDDEN_FILES:
         raise ValueError(
-            f"Reading '{name}' is forbidden (principle P5 in docs/decisions.md): it contains the "
+            f"Reading '{name}' is forbidden (principle P5 in docs/forecasting/decisions.md): it contains the "
             "Kaggle competition test period and must never be loaded."
         )
     if name not in RAW_SCHEMAS:

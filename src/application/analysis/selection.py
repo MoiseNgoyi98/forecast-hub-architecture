@@ -1,4 +1,4 @@
-"""Pre-registered model selection rules (docs/protocol.md, "Model selection")."""
+"""Pre-registered model selection rules (docs/forecasting/protocol.md, "Model selection")."""
 
 from __future__ import annotations
 

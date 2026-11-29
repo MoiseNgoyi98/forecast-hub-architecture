@@ -18,4 +18,6 @@ TUNING_DIR = PROJECT_ROOT / "results" / "tuning"
 ABLATION_CONFIG_PATH = PROJECT_ROOT / "configs" / "ablation.yaml"
 ANALYSIS_CONFIG_PATH = PROJECT_ROOT / "configs" / "analysis.yaml"
 SERVING_CONFIG_PATH = PROJECT_ROOT / "configs" / "serving.yaml"
+# Documents of the forecasting study, some written by the commands.
+FORECASTING_DOCS = PROJECT_ROOT / "docs" / "forecasting"
 ABLATION_DIR = PROJECT_ROOT / "results" / "ablation"

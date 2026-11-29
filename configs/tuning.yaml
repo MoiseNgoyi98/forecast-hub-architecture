@@ -1,4 +1,4 @@
-# Pre-registered tuning protocol (docs/protocol.md, "Model selection").
+# Pre-registered tuning protocol (docs/forecasting/protocol.md, "Model selection").
 # Every model gets the same budget: 6 configurations, seed 42, feature group B,
 # the base lookback. Keys are dotted paths into configs/models/{model}.yaml;
 # settings not listed keep their values.

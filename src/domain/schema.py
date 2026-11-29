@@ -1,7 +1,7 @@
 """Single source of truth for the columns of data/processed/panel.parquet.
 
 Feature code must read ``availability`` from here instead of guessing which
-column may enter the forecast window (principle P2 in docs/decisions.md):
+column may enter the forecast window (principle P2 in docs/forecasting/decisions.md):
 
 - ``target``: the value to forecast; only lagged values may be inputs.
 - ``known_future``: known in advance for every date of the horizon.

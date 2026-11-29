@@ -76,7 +76,7 @@ class YamlConfigSource(ConfigSource):
         self.final_dir.mkdir(parents=True, exist_ok=True)
         header = (
             f"# Frozen {model} configuration "
-            "(selected on validation; see docs/protocol.md).\n"
+            "(selected on validation; see docs/forecasting/protocol.md).\n"
         )
         (self.final_dir / f"{model}.yaml").write_text(
             header + yaml.safe_dump(config, sort_keys=False)

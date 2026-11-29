@@ -1,7 +1,7 @@
 """Selection of the store x family subset (decisions D1 and D2).
 
 Every selection function first drops rows dated after ``train_end``, so the
-subset can never depend on validation or test sales (principle P3 in docs/decisions.md).
+subset can never depend on validation or test sales (principle P3 in docs/forecasting/decisions.md).
 The structural-check helpers at the bottom are the only functions meant to
 see later periods, and they return pass/fail lists, never sales levels.
 """

@@ -2,7 +2,7 @@
 
 Recommended setup: 1-3 recurrent, convolutional or attention blocks with
 hidden size 32-128, batch size 32-128, and a compact model (budget: fewer
-than 200,000 parameters). A deviation must be justified in docs/decisions.md
+than 200,000 parameters). A deviation must be justified in docs/forecasting/decisions.md
 and reflected here.
 """
 

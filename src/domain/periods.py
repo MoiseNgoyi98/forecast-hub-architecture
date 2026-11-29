@@ -1,7 +1,7 @@
 """Chronological periods, the test lock and rolling forecast origins.
 
 The periods come from ``periods`` in configs/base.yaml (principle P1). The
-evaluation origins follow docs/protocol.md: the first origin is the day before
+evaluation origins follow docs/forecasting/protocol.md: the first origin is the day before
 the period starts, so the first target is the first day of the period, and the
 last origin still has its whole horizon inside the period.
 """

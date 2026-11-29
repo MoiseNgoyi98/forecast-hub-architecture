@@ -1,4 +1,4 @@
-# Pre-registered feature ablation on the validation origins (docs/protocol.md,
+# Pre-registered feature ablation on the validation origins (docs/forecasting/protocol.md,
 # "Ablation"). Models keep their frozen settings (configs/final/{model}.yaml);
 # nothing is re-tuned per variant. Seeds: stability_seeds of configs/base.yaml.
 

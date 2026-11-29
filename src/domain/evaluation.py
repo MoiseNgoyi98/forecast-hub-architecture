@@ -3,7 +3,7 @@
 The harness, not the model, decides what the model sees: at each origin it
 cuts the past rows and the known-in-advance future rows from the schema
 availability (principle P2), and it joins the actuals and the closed-day mask
-itself. The protocol is described in docs/protocol.md; the use case that runs
+itself. The protocol is described in docs/forecasting/protocol.md; the use case that runs
 a backtest and writes its files is src/application/backtest.py.
 """
 

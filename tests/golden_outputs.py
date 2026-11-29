@@ -96,10 +96,10 @@ ENVIRONMENT_COMMIT_LINE = "- Code version when this file was written:"
 NAIVE = ("naive_lag7", "naive_lag364", "naive_mean4w")
 EXPECTED_OUTPUTS: dict[str, str] = {
     # report-env
-    "docs/compute_budget.md": "exact",
-    "docs/environment.md": "environment",
+    "docs/forecasting/compute_budget.md": "exact",
+    "docs/forecasting/environment.md": "environment",
     # audit
-    "docs/audit_report.md": "exact",
+    "docs/forecasting/audit_report.md": "exact",
     "results/audit/audit_summary.json": "exact",
     **{
         f"results/audit/{name}.csv": "exact"
@@ -129,7 +129,7 @@ EXPECTED_OUTPUTS: dict[str, str] = {
     "results/audit/subset_structural_check.json": "exact",
     # build-panel
     "data/processed/panel.parquet": "exact",
-    "docs/data_card.md": "exact",
+    "docs/forecasting/data_card.md": "exact",
     "results/figures/clean_example_series_train.png": "pixels",
     # build-features
     **{

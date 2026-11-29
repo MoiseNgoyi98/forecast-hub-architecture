@@ -1,6 +1,6 @@
 """Final refit on train + validation and the single evaluation on the test period.
 
-The plan is pre-registered in configs/test.yaml (docs/protocol.md, "Test
+The plan is pre-registered in configs/test.yaml (docs/forecasting/protocol.md, "Test
 evaluation (pre-registered)"). Every learned model is refitted once per seed on
 all dates up to the validation end, with its frozen settings and a fixed number
 of epochs (boosting rounds), then frozen for every test origin. Only the

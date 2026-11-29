@@ -176,6 +176,6 @@ def test_yaml_configs_freeze_with_a_header(tmp_path) -> None:
     configs.save_final("gru", {"model": {"hidden_size": 32}, "refit": {"epochs": 3}})
     text = (tmp_path / "final" / "gru.yaml").read_text()
     assert text.startswith(
-        "# Frozen gru configuration (selected on validation; see docs/protocol.md).\n"
+        "# Frozen gru configuration (selected on validation; see docs/forecasting/protocol.md).\n"
     )
     assert configs.final_config("gru") == yaml.safe_load(text)

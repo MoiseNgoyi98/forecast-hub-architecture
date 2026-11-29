@@ -1,4 +1,4 @@
-"""docs/environment.md and docs/compute_budget.md."""
+"""docs/forecasting/environment.md and docs/forecasting/compute_budget.md."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def environment_document(
     subset_fingerprint: str,
     devices: str,
 ) -> str:
-    """Text of docs/environment.md: hardware, software, seeds and devices."""
+    """Text of docs/forecasting/environment.md: hardware, software, seeds and devices."""
     lines = [
         "# Environment",
         "",
@@ -73,7 +73,7 @@ def duration(seconds: float) -> str:
 def compute_budget_document(
     final: Section, test: Section | None, dropped: Section | None, total: Section
 ) -> str:
-    """Text of docs/compute_budget.md: run time of final, dropped and test runs.
+    """Text of docs/forecasting/compute_budget.md: run time of final, dropped and test runs.
 
     Each section is (minutes per model, total seconds, number of runs); None
     when the section has no run.

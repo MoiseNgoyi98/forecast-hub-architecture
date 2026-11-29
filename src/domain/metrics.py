@@ -2,7 +2,7 @@
 
 All metrics take an optional ``mask`` (1 = scored, 0 = closed day). Closed
 days are excluded because their sales are 0 by construction and would reward
-any model that learns the calendar closure (docs/protocol.md). Values must be
+any model that learns the calendar closure (docs/forecasting/protocol.md). Values must be
 on the original sales scale, after any inverse transform.
 """
 

@@ -54,7 +54,7 @@ groups:
       - transactions_scaled
       - transactions_missing
 
-  # One-variable ablation variants (docs/protocol.md, "Ablation"). A, B and C above
+  # One-variable ablation variants (docs/forecasting/protocol.md, "Ablation"). A, B and C above
   # are frozen; each variant adds or removes one family of covariates. `remove`
   # may only name features inherited through `extends`.
   A_promo:

@@ -1,4 +1,4 @@
-"""Pre-registered feature ablation rules (docs/protocol.md, "Ablation")."""
+"""Pre-registered feature ablation rules (docs/forecasting/protocol.md, "Ablation")."""
 
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ def identical_variants(seed_scores: dict[str, Sequence[float]]) -> dict[str, str
     return identical
 
 
-# Slices (descriptive only; docs/protocol.md, "Ablation")
+# Slices (descriptive only; docs/forecasting/protocol.md, "Ablation")
 
 PROMOTION_SLICE = "promotion"
 DAY_TYPE_SLICE = "day_type"

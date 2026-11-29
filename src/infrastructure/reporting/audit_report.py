@@ -1,4 +1,4 @@
-"""Files of the data audit: the summary (JSON), its tables (CSV) and docs/audit_report.md."""
+"""Files of the data audit: the summary (JSON), its tables (CSV) and docs/forecasting/audit_report.md."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def month_ranges(months: list[str]) -> str:
 
 
 def write_report(report: AuditReport, config: dict[str, Any], path: Path) -> None:
-    """Write docs/audit_report.md from the computed numbers."""
+    """Write docs/forecasting/audit_report.md from the computed numbers."""
     summary, tables = report.summary, report.tables
     files = summary["files"]
     structure = summary["train_structure_full_range"]

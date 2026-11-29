@@ -1,4 +1,4 @@
-# Model analysis (docs/analysis_notes.md). Reads stored forecasts only: no
+# Model analysis (docs/forecasting/analysis_notes.md). Reads stored forecasts only: no
 # model is fitted, run or changed. Written by the `analysis` command.
 
 output_dir: results/analysis

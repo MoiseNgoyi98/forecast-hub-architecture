@@ -9,7 +9,7 @@ from src.interfaces.commands.base import Command, register
 
 @register
 class ReportEnvCommand(Command):
-    """Write docs/environment.md and docs/compute_budget.md."""
+    """Write docs/forecasting/environment.md and docs/forecasting/compute_budget.md."""
 
     name = "report-env"
     help = "Write the environment and compute-budget documents from the run registry."
@@ -17,7 +17,10 @@ class ReportEnvCommand(Command):
     def run(self, args: argparse.Namespace) -> int:
         from src.application.environment import compute_budget, training_devices
         from src.infrastructure.config import load_config
-        from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
+        from src.infrastructure.paths import (
+            BASE_CONFIG_PATH,
+            FORECASTING_DOCS,
+        )
         from src.infrastructure.reporting.environment import (
             compute_budget_document,
             environment_document,
@@ -32,7 +35,7 @@ class ReportEnvCommand(Command):
             raise SystemExit(str(missing)) from missing
 
         commit, dirty = git_state()
-        docs = PROJECT_ROOT / "docs"
+        docs = FORECASTING_DOCS
         (docs / "environment.md").write_text(
             environment_document(
                 config,
@@ -59,5 +62,7 @@ class ReportEnvCommand(Command):
         )
         (docs / "compute_budget.md").write_text(budget, encoding="utf-8")
         print(budget)
-        print("Wrote docs/environment.md and docs/compute_budget.md")
+        print(
+            "Wrote docs/forecasting/environment.md and docs/forecasting/compute_budget.md"
+        )
         return 0

@@ -166,7 +166,7 @@ happened, never what it computed:
 | `results/metrics/naive_*_val.csv`, `naive_*_val_by_h.csv` | `runtime_s` | wall-clock seconds of the run |
 | `configs/subset.yaml` | the `generated:` line and the header comment | the date the file is written; the header names the program that wrote the file. The stored file is frozen byte for byte (its fingerprint is in every registry row), so its header still names the script of its date |
 | `results/runs/runs.csv` | everything but the identity columns `run_name`, `model`, `group`, `seed`, `config_hash`, `subset_hash` | the registry appends a row per run (status, times, timestamp, git state and machine change); the stored rows must be unchanged and each appended row must repeat the identity of its stored run. Its `subset_hash` is the fingerprint of the subset file the run used, so it is compared with the fingerprint of that file (equal to the stored file apart from its `generated:` date) |
-| `docs/environment.md` | the commit line and the bullets of the "Hardware" and "Software" sections | the commit and the machine the document was written on |
+| `docs/forecasting/environment.md` | the commit line and the bullets of the "Hardware" and "Software" sections | the commit and the machine the document was written on |
 
 Figures are compared by their decoded pixels (the stored PNG files carry no
 text chunks).

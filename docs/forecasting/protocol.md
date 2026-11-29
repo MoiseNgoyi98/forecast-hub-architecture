@@ -8,7 +8,7 @@ targets of one example); the checks are in `tests/test_leakage.py`.
 
 ## Periods
 
-The split is chronological (principle P1 in `docs/decisions.md`). Dates come
+The split is chronological (principle P1 in `docs/forecasting/decisions.md`). Dates come
 from `periods` in `configs/base.yaml`; both ends are inclusive.
 
 | Period | Start | End | Use |
@@ -240,7 +240,7 @@ the `evaluate-test` command (see "Access to the test period" below).
   whose denominator is zero is reported as "undefined".
 - **No change after opening:** no setting, run, metric or definition changes
   once the test period has been opened, and nothing is tuned on test scores.
-  If a bug is found afterwards, it is fixed, recorded in `docs/decisions.md`,
+  If a bug is found afterwards, it is fixed, recorded in `docs/forecasting/decisions.md`,
   and **every** test run is redone with the fix.
 
 ### Access to the test period

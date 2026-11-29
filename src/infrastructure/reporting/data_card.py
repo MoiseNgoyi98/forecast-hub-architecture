@@ -1,4 +1,4 @@
-"""docs/data_card.md: columns of the panel schema, summary counts and provenance."""
+"""docs/forecasting/data_card.md: columns of the panel schema, summary counts and provenance."""
 
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ EXTERNAL_VARIABLES_SECTION = [
 def write_data_card(
     summary: dict[str, Any], subset_config: dict[str, Any], path: Path
 ) -> None:
-    """Write docs/data_card.md from the panel schema and summary counts."""
+    """Write docs/forecasting/data_card.md from the panel schema and summary counts."""
     rows = [
         f"| `{name}` | {spec.dtype} | {spec.availability} | {spec.description} | {spec.source} |"
         for name, spec in PANEL_COLUMNS.items()

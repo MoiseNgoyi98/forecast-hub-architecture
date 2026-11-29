@@ -6,7 +6,7 @@ WAPE over h = 7, 14, 28 days, mean and sample standard deviation over seeds 42,
 123 and 2026. Sources: `results/ablation/ablation_val.csv`,
 `results/ablation/ablation_slices_val.csv`, `results/ablation/ablation_decision.yaml`,
 `results/figures/ablation_val.png`, `results/figures/ablation_by_horizon_val.png`.
-Rules: `docs/protocol.md`, "Ablation (pre-registered)".
+Rules: `docs/forecasting/protocol.md`, "Ablation (pre-registered)".
 
 | GRU variant | change | score (std) | vs A | vs B |
 |---|---|---|---|---|

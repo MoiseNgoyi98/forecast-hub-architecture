@@ -18,7 +18,7 @@ MEGABYTE = 1024**2
 
 @register
 class AuditCommand(Command):
-    """Audit the raw data: summary, tables, figures and docs/audit_report.md."""
+    """Audit the raw data: summary, tables, figures and docs/forecasting/audit_report.md."""
 
     name = "audit"
     help = "Audit the raw data and write numbers, tables, figures and a report."
@@ -26,7 +26,11 @@ class AuditCommand(Command):
     def run(self, args: argparse.Namespace) -> int:
         from src.application.audit import RAW_FILES, audit_data
         from src.infrastructure.config import load_config
-        from src.infrastructure.paths import BASE_CONFIG_PATH, PROJECT_ROOT
+        from src.infrastructure.paths import (
+            BASE_CONFIG_PATH,
+            FORECASTING_DOCS,
+            PROJECT_ROOT,
+        )
         from src.infrastructure.plotting.audit import write_audit_figures
         from src.infrastructure.raw_data import load_raw
         from src.infrastructure.reporting.audit_report import (
@@ -46,7 +50,7 @@ class AuditCommand(Command):
 
         write_audit_files(report, audit_dir)
         figure_paths = write_audit_figures(report, figures_dir, config["figures"])
-        write_report(report, config, PROJECT_ROOT / "docs" / "audit_report.md")
+        write_report(report, config, FORECASTING_DOCS / "audit_report.md")
 
         summary = report.summary
         structure = summary["train_structure_full_range"]
@@ -166,6 +170,7 @@ class BuildPanelCommand(Command):
         from src.infrastructure.panel_store import panel_path
         from src.infrastructure.paths import (
             BASE_CONFIG_PATH,
+            FORECASTING_DOCS,
             PROJECT_ROOT,
             SUBSET_CONFIG_PATH,
         )
@@ -182,9 +187,7 @@ class BuildPanelCommand(Command):
             {name: load_raw(name) for name in RAW_FILES}, subset_config, config
         )
         panel_source().save(built.panel, config)
-        write_data_card(
-            built.summary, subset_config, PROJECT_ROOT / "docs" / "data_card.md"
-        )
+        write_data_card(built.summary, subset_config, FORECASTING_DOCS / "data_card.md")
 
         example = config["panel"]["example_series"]
         figure_path = (
@@ -206,7 +209,7 @@ class BuildPanelCommand(Command):
         for key, value in built.summary.items():
             print(f"  {key}: {value}")
         print(
-            f"Wrote {panel_path(config).relative_to(PROJECT_ROOT)}, docs/data_card.md, "
+            f"Wrote {panel_path(config).relative_to(PROJECT_ROOT)}, docs/forecasting/data_card.md, "
             f"{figure_path.relative_to(PROJECT_ROOT)}"
         )
         print(f"Runtime: {time.perf_counter() - start_time:.1f} s")

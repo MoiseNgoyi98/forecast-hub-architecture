@@ -3,7 +3,7 @@
 Each function does one transformation and can be tested on toy frames.
 :func:`build_panel` builds the daily grid and runs the steps of
 :data:`PANEL_STEPS` in order (a pipeline of :class:`PanelStep`).
-Decisions D3-D7 are documented in docs/decisions.md.
+Decisions D3-D7 are documented in docs/forecasting/decisions.md.
 """
 
 from __future__ import annotations

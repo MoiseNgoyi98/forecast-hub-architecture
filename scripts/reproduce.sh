@@ -15,7 +15,7 @@
 # test) refuse to start with uncommitted source changes, so that every result
 # in results/runs/runs.csv points at a commit. Training steps run one model per
 # process because PyTorch and LightGBM cannot share one. Compute time and
-# hardware of the reported runs: docs/compute_budget.md, docs/environment.md.
+# hardware of the reported runs: docs/forecasting/compute_budget.md, docs/forecasting/environment.md.
 # Every step is a command of the project's command-line interface
 # (python -m src.interfaces.cli --list).
 
@@ -113,7 +113,7 @@ run_test_evaluation() {
 run_step data       check_raw_data
 run_step audit      cli audit                 # data audit (TRAIN for behaviour checks)
 run_step subset     cli select-subset         # 10 stores x 5 families, chosen on TRAIN
-run_step panel      cli build-panel           # clean daily panel + docs/data_card.md
+run_step panel      cli build-panel           # clean daily panel + docs/forecasting/data_card.md
 run_step features   cli build-features        # features; scalers fitted on TRAIN
 run_step baselines  cli baseline --official   # seasonal-naive baselines (validation)
 run_step grid       cli grid --resume         # fair tuning grid (validation)
@@ -122,4 +122,4 @@ run_step compare    cli compare               # validation comparison of the fro
 run_step ablation   cli ablation --resume     # ablation runs with the frozen settings, then summary
 run_step test       run_test_evaluation
 run_step analysis   cli analysis              # analysis tables and figures
-run_step env        cli report-env            # docs/environment.md, docs/compute_budget.md
+run_step env        cli report-env            # docs/forecasting/environment.md, docs/forecasting/compute_budget.md
