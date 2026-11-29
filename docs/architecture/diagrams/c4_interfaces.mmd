@@ -1,0 +1,14 @@
+%% C4 level 3, components of the interfaces layer: entry points and wiring.
+flowchart LR
+    cli["<b>cli</b><br/>one parser, logging,<br/>--list"]
+    commands["<b>commands/</b><br/>Command (Command pattern),<br/>COMMANDS registry, 16 commands"]
+    api["<b>api/</b><br/>create_app, routes,<br/>schemas, errors"]
+    composition["<b>composition</b><br/>composition root:<br/>builds the adapters"]
+    usecases[("application:<br/>use cases, ForecastService")]
+    adapters[("infrastructure:<br/>adapters")]
+    cli --> commands
+    commands --> composition
+    commands --> usecases
+    api --> usecases
+    commands -->|"serve: create_app(forecast_service)"| api
+    composition --> adapters

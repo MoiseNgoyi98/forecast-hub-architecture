@@ -1,0 +1,33 @@
+%% Factory + Registry: a model, a baseline family or a command is built from its name. ADR 0006, 0012.
+classDiagram
+    class Registry~T~ {
+        kind
+        register(names) decorator
+        create(name, args) T
+        names()
+    }
+    class ModelFactory {
+        <<port>>
+        create(model_config, group, run_name, feature_config, validation_panel) Forecaster
+    }
+    class RegistryModelFactory {
+        results_dir
+        create(...) Forecaster
+    }
+    class MODELS {
+        <<Registry of Forecaster builders>>
+        gru, transformer, lgbm
+    }
+    class BASELINE_FAMILIES {
+        <<Registry of baseline lists>>
+        seasonal_naive, seasonal_mean
+    }
+    class COMMANDS {
+        <<Registry of Command classes>>
+        16 commands
+    }
+    ModelFactory <|.. RegistryModelFactory
+    RegistryModelFactory --> MODELS : create(model.name)
+    Registry~T~ <.. MODELS : instance
+    Registry~T~ <.. BASELINE_FAMILIES : instance
+    Registry~T~ <.. COMMANDS : instance

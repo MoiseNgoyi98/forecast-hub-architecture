@@ -1,0 +1,34 @@
+%% C4 level 2, containers: what runs and what it reads and writes.
+flowchart LR
+    analyst["<b>Analyst</b><br/>[Person]"]
+    client["<b>Forecast client</b><br/>[Person or program]"]
+
+    subgraph system ["forecast-hub"]
+        cli["<b>Command line</b><br/>[Python process]<br/>python -m src.interfaces.cli<br/>16 commands; one training run per process"]
+        api["<b>Forecast service</b><br/>[Container: FastAPI, Uvicorn]<br/>GET /health /models /series<br/>POST /forecast"]
+        raw[("<b>Raw data</b><br/>[CSV files]<br/>data/raw/")]
+        panel[("<b>Panel and scalers</b><br/>[Parquet, JSON]<br/>data/processed/, models/scalers/")]
+        models[("<b>Trained models</b><br/>[PyTorch weights]<br/>models/*/best.pt")]
+        results[("<b>Results</b><br/>[CSV, YAML, PNG]<br/>results/, runs/runs.csv")]
+        configs[("<b>Configurations</b><br/>[YAML]<br/>configs/")]
+        docs[("<b>Generated documents</b><br/>[Markdown]<br/>docs/forecasting/")]
+    end
+
+    analyst -->|"runs"| cli
+    client -->|"HTTP, JSON"| api
+    cli -->|"reads"| raw
+    cli -->|"writes, reads"| panel
+    cli -->|"writes, reads"| models
+    cli -->|"writes, reads"| results
+    cli -->|"reads; writes configs/final, subset"| configs
+    cli -->|"writes"| docs
+    api -->|"reads, mounted read-only"| panel
+    api -->|"reads, mounted read-only"| models
+    api -->|"reads, copied into the image"| configs
+
+    classDef person fill:#dbe9f6,stroke:#2b5d8a,color:#222
+    classDef container fill:#fde7d9,stroke:#D55E00,color:#222
+    classDef store fill:#e3f4ec,stroke:#009E73,color:#222
+    class analyst,client person
+    class cli,api container
+    class raw,panel,models,results,configs,docs store

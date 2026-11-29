@@ -1,0 +1,28 @@
+%% Observer: the training loop notifies; each output reacts. ADR 0008.
+classDiagram
+    class train_model {
+        <<function>>
+        observers
+        stopping: EarlyStopping
+    }
+    class TrainingObserver {
+        on_train_begin(n_parameters, device)
+        on_epoch_end(report, model)
+        on_train_end(model, result)
+    }
+    class EarlyStopping {
+        best_epoch
+        best_value
+        should_stop()
+        restore_best(model)
+    }
+    class ProgressLog
+    class CheckpointWriter
+    class HistoryLog
+    class CurveFigure
+    TrainingObserver <|-- EarlyStopping
+    TrainingObserver <|-- ProgressLog
+    TrainingObserver <|-- CheckpointWriter
+    TrainingObserver <|-- HistoryLog
+    TrainingObserver <|-- CurveFigure
+    train_model --> TrainingObserver : notifies

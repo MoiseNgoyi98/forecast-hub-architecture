@@ -1,0 +1,26 @@
+%% The single test evaluation and its checks.
+sequenceDiagram
+    participant E as evaluate-test command
+    participant A as authorize_test_access
+    participant Y as RunRegistry
+    participant U as run_test_evaluation
+    participant S as ResultStore (test)
+    participant L as RunLauncher
+    participant W as evaluate-test --only (own process)
+    participant H as run_backtest
+    E->>A: unlock flag, freeze tag
+    A->>A: refuse without --unlock-test
+    A->>Y: require_committed_sources()
+    A->>Y: tags_at_head()
+    A-->>E: refuse unless pre-test-freeze points at HEAD
+    E->>U: plan, config (lock closed), launcher, results
+    U->>U: rebuild every refit configuration (fails before any score)
+    U->>S: has_metrics? refuse a second evaluation unless --resume
+    loop baselines, then learned runs
+        U->>L: launch_test(run)
+        L->>W: python -m src.interfaces.cli evaluate-test --unlock-test --only run
+        W->>W: lock opened in memory only (unlocked(config))
+        W->>H: refit on train + validation, forecast every test origin
+        H->>S: save_backtest
+        H->>Y: append(run)
+    end

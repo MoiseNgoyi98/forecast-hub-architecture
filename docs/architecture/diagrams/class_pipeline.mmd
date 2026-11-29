@@ -1,0 +1,25 @@
+%% Pipeline: the panel is built by an ordered list of cleaning steps. ADR 0011.
+classDiagram
+    class build_panel {
+        <<function>>
+        steps = PANEL_STEPS
+    }
+    class PanelStep {
+        name
+        apply(panel, inputs) panel
+    }
+    class PanelInputs {
+        raw
+        stores
+        families
+        settings
+        closure_min_days
+    }
+    class PANEL_STEPS {
+        <<tuple of PanelStep>>
+        closed_flags, promo_recorded, calendar, static,
+        holidays, oil, transactions, schema
+    }
+    build_panel --> PANEL_STEPS : runs in order
+    PANEL_STEPS o-- PanelStep
+    PanelStep ..> PanelInputs

@@ -1,0 +1,22 @@
+%% Decorator: the same port, with a check or a restriction around the model. ADR 0010, 0014.
+classDiagram
+    class Forecaster {
+        <<abstract>>
+        fit(train_panel, config)
+        predict(past, future_known, origin, config)
+    }
+    class LeakageGuard {
+        model: Forecaster
+        horizon
+        fit(): checks columns, then model.fit
+        predict(): checks columns and dates, then model.predict
+    }
+    class PretrainedForecaster {
+        trained: Forecaster
+        fit(): nothing to fit
+        predict(): trained.predict
+    }
+    Forecaster <|-- LeakageGuard
+    Forecaster <|-- PretrainedForecaster
+    LeakageGuard o-- Forecaster
+    PretrainedForecaster o-- Forecaster

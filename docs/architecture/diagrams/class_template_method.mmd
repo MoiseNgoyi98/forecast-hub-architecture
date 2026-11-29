@@ -1,0 +1,28 @@
+%% Template Method: one fit skeleton, model-specific steps as hooks. ADR 0009.
+classDiagram
+    class Forecaster {
+        <<abstract>>
+    }
+    class LearnedForecaster {
+        <<abstract>>
+        fit(train_panel, config) skeleton
+        origin_settings(config) hook
+        train(train_panel, origins, config)* hook
+        training_summary()* hook
+        summary_store(config)* hook
+    }
+    class NeuralForecaster {
+        train(...)
+        training_summary()
+        summary_store(config)
+    }
+    class LightGBMForecaster {
+        origin_settings(config)
+        train(...)
+        training_summary()
+        summary_store(config)
+    }
+    Forecaster <|-- LearnedForecaster
+    LearnedForecaster <|-- NeuralForecaster
+    LearnedForecaster <|-- LightGBMForecaster
+    note for LearnedForecaster "fit: feature pipeline fitted on the fitting period,\ntraining origins, train(), summary saved"

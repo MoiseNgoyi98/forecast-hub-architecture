@@ -1,0 +1,52 @@
+%% Repository (ports): the use cases reach files, models and processes through ports. ADR 0005, 0012, 0013.
+classDiagram
+    class ResultStore {
+        <<port>>
+        save_backtest(result, model, period)
+        metrics(model, period, suffix)
+        predictions(model, period)
+        has_metrics(model, period, suffix)
+        replace_metrics(table, model, period, suffix)
+        summary_table(name)
+        save_training_summary(run, summary)
+        training_summary(run)
+    }
+    class RunRegistry {
+        <<port>>
+        append(row)
+        rows()
+        total_seconds(run, period)
+        require_committed_sources()
+        tags_at_head()
+    }
+    class PanelSource {
+        <<port>>
+        load(config)
+        save(panel, config)
+        known_future(config, start, end)
+    }
+    class ConfigSource {
+        <<port>>
+    }
+    class ModelStore {
+        <<port>>
+        run_names()
+        load(run_name)
+    }
+    class RunLauncher {
+        <<port>>
+        launch(run)
+        launch_test(run_name)
+    }
+    class AnalysisOutputs {
+        <<port>>
+        save_table(table, name)
+        figures ...
+    }
+    ResultStore <|.. FileResultStore
+    RunRegistry <|.. CsvRunRegistry
+    PanelSource <|.. ParquetPanelSource
+    ConfigSource <|.. YamlConfigSource
+    ModelStore <|.. TorchModelStore
+    RunLauncher <|.. SubprocessLauncher
+    AnalysisOutputs <|.. FileAnalysisOutputs

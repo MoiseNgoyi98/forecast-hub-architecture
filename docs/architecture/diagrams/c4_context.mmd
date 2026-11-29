@@ -1,0 +1,19 @@
+%% C4 level 1, system context.
+flowchart TB
+    analyst["<b>Analyst</b><br/>[Person]<br/>runs the pipeline, reads the results"]
+    client["<b>Forecast client</b><br/>[Person or program]<br/>asks for the forecast of one series"]
+    system["<b>forecast-hub</b><br/>[Software system]<br/>builds a clean panel of 50 store-family series,<br/>trains and evaluates forecasting models,<br/>serves the frozen models"]
+    kaggle["<b>Favorita sales data</b><br/>[External, Kaggle files]<br/>train, stores, oil, holidays, transactions"]
+    docker["<b>Container runtime</b><br/>[External, Docker]<br/>runs the forecast service"]
+
+    analyst -->|"commands, reproduce.sh"| system
+    client -->|"HTTP, JSON"| system
+    system -->|"reads, never redistributes"| kaggle
+    system -->|"image built locally"| docker
+
+    classDef person fill:#dbe9f6,stroke:#2b5d8a,color:#222
+    classDef internal fill:#fde7d9,stroke:#D55E00,color:#222
+    classDef external fill:#eeeeee,stroke:#777777,color:#222
+    class analyst,client person
+    class system internal
+    class kaggle,docker external

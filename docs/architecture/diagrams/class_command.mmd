@@ -1,0 +1,40 @@
+%% Command: every action of the pipeline is a named, logged command. ADR 0012.
+classDiagram
+    class main {
+        <<function, cli>>
+        build_parser()
+        --list
+        logs name, options, duration, exit code
+    }
+    class Command {
+        <<abstract>>
+        name
+        help
+        add_arguments(parser)
+        run(args) exit code
+    }
+    class COMMANDS {
+        <<Registry of Command classes>>
+    }
+    class TrainCommand {
+        name = "train"
+    }
+    class GridCommand {
+        name = "grid"
+    }
+    class EvaluateTestCommand {
+        name = "evaluate-test"
+    }
+    class ServeCommand {
+        name = "serve"
+    }
+    class SubprocessLauncher {
+        command(run) python -m src.interfaces.cli train ...
+    }
+    Command <|-- TrainCommand
+    Command <|-- GridCommand
+    Command <|-- EvaluateTestCommand
+    Command <|-- ServeCommand
+    COMMANDS o-- Command : @register
+    main --> COMMANDS : one sub-command each
+    GridCommand ..> SubprocessLauncher : one train command per run

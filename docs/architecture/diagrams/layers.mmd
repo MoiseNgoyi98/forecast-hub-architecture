@@ -1,0 +1,17 @@
+%% Dependency rule: arrows point from the importing layer to the imported one.
+flowchart TB
+    interfaces["<b>interfaces</b><br/>command line, commands, REST API,<br/>composition root"]
+    application["<b>application</b><br/>use cases, forecast service"]
+    infrastructure["<b>infrastructure</b><br/>adapters: files, PyTorch, LightGBM,<br/>figures, documents, processes"]
+    domain["<b>domain</b><br/>rules, models without frameworks, ports"]
+
+    interfaces --> application
+    interfaces --> infrastructure
+    application --> domain
+    infrastructure --> domain
+    application x--x|"no import, either way"| infrastructure
+
+    classDef layer fill:#fde7d9,stroke:#D55E00,color:#222
+    classDef core fill:#e3f4ec,stroke:#009E73,color:#222
+    class interfaces,application,infrastructure layer
+    class domain core

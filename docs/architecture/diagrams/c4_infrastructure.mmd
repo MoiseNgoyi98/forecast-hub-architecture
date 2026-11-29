@@ -1,0 +1,29 @@
+%% C4 level 3, components of the infrastructure layer: adapters of the ports.
+flowchart LR
+    subgraph storage ["Storage adapters"]
+        results["FileResultStore<br/>(ResultStore)"]
+        registry["CsvRunRegistry<br/>(RunRegistry)"]
+        panel["ParquetPanelSource<br/>(PanelSource)"]
+        configs["YamlConfigSource<br/>(ConfigSource)"]
+        rawdata["raw_data, config, feature_store"]
+    end
+    subgraph frameworks ["Model adapters"]
+        factory["RegistryModelFactory, MODELS<br/>(ModelFactory)"]
+        torch["torch/: NeuralForecaster (Adapter),<br/>GRU, Transformer, train_model, observers"]
+        store["TorchModelStore<br/>(ModelStore)"]
+        lgbm["lgbm: LightGBMForecaster (Adapter)"]
+    end
+    subgraph outputs ["Outputs and processes"]
+        reporting["reporting/: documents and tables"]
+        plotting["plotting/: figures"]
+        analysis["FileAnalysisOutputs<br/>(AnalysisOutputs)"]
+        launcher["SubprocessLauncher<br/>(RunLauncher)"]
+    end
+    ports[("domain ports")]
+    storage --> ports
+    factory --> torch
+    factory --> lgbm
+    store --> torch
+    frameworks --> ports
+    analysis --> plotting
+    outputs --> ports

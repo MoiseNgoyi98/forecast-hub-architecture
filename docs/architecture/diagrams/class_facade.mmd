@@ -1,0 +1,44 @@
+%% Facade: one entry point for forecasts, used by the REST API and the forecast command. ADR 0014, 0015.
+classDiagram
+    class ForecastService {
+        status() ServiceStatus
+        models() ServedModel list
+        series_attributes()
+        forecast(store, family, model, origin) SeriesForecast
+        inputs(origin)
+    }
+    class routes {
+        <<FastAPI>>
+        GET /health
+        GET /models
+        GET /series
+        POST /forecast
+    }
+    class ForecastCommand {
+        name = "forecast"
+    }
+    class ModelStore {
+        <<port>>
+    }
+    class PanelSource {
+        <<port>>
+    }
+    class PretrainedForecaster
+    class LeakageGuard
+    class catalogue {
+        <<function>>
+        from the test plan
+    }
+    class SeriesForecast {
+        <<value>>
+        model, runs, origin, in_sample
+        forecasts: h, target_date, y_pred
+    }
+    routes --> ForecastService
+    ForecastCommand --> ForecastService
+    ForecastService --> ModelStore : loads the runs once
+    ForecastService --> PanelSource : load (lock closed), known_future
+    ForecastService --> catalogue
+    ForecastService o-- LeakageGuard : one per run
+    LeakageGuard o-- PretrainedForecaster
+    ForecastService ..> SeriesForecast

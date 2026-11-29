@@ -1,0 +1,34 @@
+%% C4 level 3, components of the domain layer (no framework, no file access).
+flowchart LR
+    subgraph rules ["Rules"]
+        schema["<b>schema</b><br/>columns and their availability"]
+        periods["<b>periods</b><br/>train / validation / test, test lock, origins"]
+        evaluation["<b>evaluation</b><br/>input cut, checks, actuals"]
+        metrics["<b>metrics</b><br/>MAE, RMSE, WAPE, MASE, gains"]
+        cleaning["<b>cleaning</b><br/>panel steps (Pipeline)"]
+        features["<b>features, windows</b><br/>derived columns, scalers, windows"]
+        subset["<b>subset, audit</b><br/>selection rules, audit report"]
+    end
+    subgraph models ["Models"]
+        forecaster["<b>forecaster</b><br/>Forecaster (Strategy), PretrainedForecaster"]
+        baselines["<b>baselines</b><br/>seasonal naive and mean, BASELINE_FAMILIES"]
+        learned["<b>learned</b><br/>LearnedForecaster (Template Method)"]
+        leakage["<b>leakage</b><br/>LeakageGuard (Decorator)"]
+    end
+    subgraph contracts ["Ports and shared types"]
+        ports["<b>ports</b><br/>ResultStore, RunRegistry, PanelSource, ConfigSource,<br/>ModelFactory, ModelStore, RunLauncher, AnalysisOutputs"]
+        registry["<b>registry</b><br/>Registry (Factory + Registry)"]
+        experiment["<b>experiment, configuration</b><br/>Experiment, TrainingRun, config fingerprint"]
+    end
+    baselines --> forecaster
+    baselines --> registry
+    learned --> forecaster
+    learned --> features
+    learned --> ports
+    leakage --> forecaster
+    leakage --> evaluation
+    evaluation --> metrics
+    evaluation --> periods
+    evaluation --> schema
+    ports --> evaluation
+    ports --> experiment

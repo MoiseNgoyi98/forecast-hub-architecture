@@ -1,0 +1,38 @@
+%% C4 level 3, components of the application layer: use cases on ports.
+flowchart LR
+    subgraph data ["Data"]
+        audit["audit_data"]
+        subset["select_subset"]
+        panel["build_clean_panel"]
+        features["fit_feature_scalers"]
+    end
+    subgraph runs ["Runs"]
+        backtest["<b>run_backtest</b><br/>fit, guard, forecast, score, register"]
+        training["train_and_evaluate"]
+        experiments["ExperimentBuilder (Builder)"]
+        baselines["evaluate_baselines"]
+        tuning["run_grid, seeds"]
+        ablation["ablation"]
+    end
+    subgraph test ["Test period"]
+        refit["<b>refit</b><br/>plan, authorize_test_access,<br/>run_test_evaluation"]
+        summary["test_summary"]
+    end
+    subgraph study ["Study and serving"]
+        comparison["comparison"]
+        analysis["analysis"]
+        serving["<b>ForecastService</b> (Facade)"]
+        environment["environment"]
+    end
+    ports[("domain ports")]
+    training --> experiments
+    training --> backtest
+    baselines --> backtest
+    tuning --> training
+    ablation --> training
+    refit --> backtest
+    refit --> experiments
+    backtest --> ports
+    serving --> ports
+    data --> ports
+    study --> ports

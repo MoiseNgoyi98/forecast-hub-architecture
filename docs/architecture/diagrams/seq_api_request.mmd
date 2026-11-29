@@ -1,0 +1,21 @@
+%% A forecast request through the REST API.
+sequenceDiagram
+    participant Cl as client
+    participant R as routes (FastAPI)
+    participant S as ForecastService
+    participant K as cache
+    participant G as LeakageGuard(PretrainedForecaster)
+    Cl->>R: POST /forecast {store, family, model, origin}
+    R->>S: forecast(store, family, model, origin)
+    S->>S: check model, series, origin window
+    loop each run of the model (3 for a seed mean)
+        S->>K: run forecast at origin?
+        alt not cached
+            S->>S: inputs(origin): past <= origin, future_known (known_future after 2016-12-31)
+            S->>G: predict(past, future_known, origin)
+            G-->>S: 50 series x 28 days
+            S->>K: keep
+        end
+    end
+    S-->>R: SeriesForecast (mean over runs, in_sample)
+    R-->>Cl: 200 ForecastResponse

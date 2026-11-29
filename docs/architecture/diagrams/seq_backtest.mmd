@@ -1,0 +1,32 @@
+%% A training run and its backtest through the ports.
+sequenceDiagram
+    participant X as train command
+    participant C as composition root
+    participant T as train_and_evaluate
+    participant B as ExperimentBuilder
+    participant F as ModelFactory
+    participant H as run_backtest
+    participant G as LeakageGuard
+    participant M as model (LearnedForecaster)
+    participant R as ResultStore
+    participant Y as RunRegistry
+    X->>C: result_store, run_registry, model_factory, config_source
+    X->>T: model, group, config, panel, ports
+    T->>B: group, base, seed, overrides, named
+    B-->>T: Experiment
+    T->>F: create(model settings, group, run name)
+    F-->>T: model (framework imported here)
+    T->>H: model, panel, period, config, results, registry
+    H->>G: wrap model
+    H->>G: fit(rows up to the fit end)
+    G->>M: fit: pipeline, origins, train, summary
+    M->>R: save_training_summary
+    loop every origin
+        H->>G: predict(past, future_known, origin)
+        G->>G: check columns and dates
+        G->>M: predict
+    end
+    H->>R: metrics of the baselines (gains)
+    H->>R: save_backtest
+    H->>Y: append(run)
+    H-->>T: BacktestResult

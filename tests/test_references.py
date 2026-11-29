@@ -130,6 +130,16 @@ def test_relative_links_resolve() -> None:
     assert not broken, "\n".join(broken)
 
 
+def test_every_diagram_source_has_its_image() -> None:
+    sources = [
+        *(PROJECT_ROOT / "docs" / "architecture" / "diagrams").glob("*.mmd"),
+        *(PROJECT_ROOT / "docs" / "forecasting" / "figures").glob("*.mmd"),
+    ]
+    assert sources
+    missing = [relative(s) for s in sources if not s.with_suffix(".png").exists()]
+    assert not missing, missing
+
+
 def test_the_scan_sees_a_former_name() -> None:
     assert FORMER_NAME.search("run `scripts/run_audit.py` first")
     assert FORMER_NAME.search("then train.py")

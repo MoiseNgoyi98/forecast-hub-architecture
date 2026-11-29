@@ -1,0 +1,29 @@
+%% Strategy (one port, interchangeable models) and Adapter (frameworks behind the port). ADR 0004.
+classDiagram
+    class Forecaster {
+        <<abstract>>
+        name
+        fit(train_panel, config)
+        predict(past, future_known, origin, config)
+        run_info()
+    }
+    class SeasonalNaive {
+        season
+    }
+    class SeasonalMean {
+        weeks
+    }
+    class NeuralForecaster {
+        network: torch nn.Module
+    }
+    class LightGBMForecaster {
+        booster: lightgbm Booster
+    }
+    class run_backtest {
+        <<function>>
+    }
+    Forecaster <|-- SeasonalNaive
+    Forecaster <|-- SeasonalMean
+    Forecaster <|-- NeuralForecaster
+    Forecaster <|-- LightGBMForecaster
+    run_backtest --> Forecaster : fit, predict
