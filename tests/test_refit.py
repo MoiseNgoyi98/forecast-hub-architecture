@@ -1,9 +1,8 @@
 """Tests for the final refit and the guarded test evaluation (src/application/refit.py).
 
 Synthetic data only: no test checks the real test period. No test runs the
-evaluate-test command (or scripts/evaluate_test.py) with --unlock-test against
-this repository, because on the tagged commit that would start the real test
-evaluation.
+evaluate-test command with --unlock-test against this repository, because on
+the tagged commit that would start the real test evaluation.
 """
 
 from __future__ import annotations
@@ -66,9 +65,9 @@ def git(root: Path, *args: str) -> None:
     )
 
 
-def test_script_refuses_without_unlock_flag() -> None:
+def test_command_refuses_without_unlock_flag() -> None:
     result = subprocess.run(
-        [sys.executable, str(PROJECT_ROOT / "scripts" / "evaluate_test.py")],
+        [sys.executable, "-m", "src.interfaces.cli", "evaluate-test"],
         cwd=PROJECT_ROOT,
         capture_output=True,
         text=True,
@@ -319,10 +318,8 @@ def test_lightgbm_test_run_never_loads_pytorch() -> None:
     With both runtimes in one process, LightGBM training ends in a segmentation fault.
     """
     code = (
-        "import importlib.util, sys\n"
-        "spec = importlib.util.spec_from_file_location("
-        "'evaluate_test', 'scripts/evaluate_test.py')\n"
-        "spec.loader.exec_module(importlib.util.module_from_spec(spec))\n"
+        "import sys\n"
+        "import src.interfaces.cli\n"
         "import src.interfaces.commands.holdout\n"
         "from src.application.refit import refit_model_config\n"
         "from src.infrastructure.model_configs import YamlConfigSource\n"

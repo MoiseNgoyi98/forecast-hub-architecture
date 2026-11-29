@@ -109,7 +109,7 @@ def write_report(report: AuditReport, config: dict[str, Any], path: Path) -> Non
     lines = [
         "# Data audit",
         "",
-        "Produced by `python scripts/run_audit.py`; all numbers come from `results/audit/audit_summary.json`.",
+        "Produced by `python -m src.interfaces.cli audit`; all numbers come from `results/audit/audit_summary.json`.",
         f"Structural checks use each file's full range; behaviour checks use TRAIN only ({train_start} to {train_end}).",
         "No cleaning has been applied. The plan in section 4 is a proposal, reviewed before any cleaning is applied.",
         "",

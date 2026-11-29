@@ -2,7 +2,7 @@
 
 The use cases receive their ports as arguments (src/domain/ports.py). This
 module builds the file-based adapters from the configuration, so that the
-scripts, and later the command line and the API, wire them in one place.
+commands and the REST API wire them in one place.
 """
 
 from __future__ import annotations

@@ -1,14 +1,15 @@
-"""Golden outputs of the scripts: what every action writes must not change.
+"""Golden outputs of the commands: what every action writes must not change.
 
-Each check runs the scripts, in the order of scripts/reproduce.sh, inside a
-sandbox: a copy of src/, scripts/, configs/, docs/ and results/ in a temporary
-directory, with data/raw/ linked read-only and the stored panel copied. The
-scripts locate the project from their own path, so they write only into the
-sandbox; the outputs are compared with the files of the repository.
+Each check runs the commands of the command line, in the order of
+scripts/reproduce.sh, inside a sandbox: a copy of src/, scripts/, configs/,
+docs/ and results/ in a temporary directory, with data/raw/ linked read-only
+and the stored panel copied. The commands locate the project from the path of
+src/, so they write only into the sandbox; the outputs are compared with the
+files of the repository.
 
-Two changes are made to every script run (:func:`run`): the git check of an
+Two changes are made to every command run (:func:`run`): the git check of an
 official run is skipped (the sandbox is not a checkout) and launching a
-training run fails, so the grid, seed and ablation scripts only rebuild their
+training run fails, so the grid, seed and ablation commands only rebuild their
 summaries from the stored runs. See tests/golden/README.md.
 
 The model analysis reads stored forecasts that are not part of the project, so
@@ -28,7 +29,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib
-import importlib.util
 import json
 import os
 import shutil
@@ -43,10 +43,13 @@ GOLDEN_DIR = Path(__file__).parent / "golden"
 ANALYSIS_TABLES = GOLDEN_DIR / "analysis"
 ANALYSIS_FIGURES = GOLDEN_DIR / "analysis_figures.json"
 # On the same substitute inputs: the ablation slices and figures, and the
-# test-summary figure, which the scripts sandbox never reaches (they read
+# test-summary figure, which the commands sandbox never reaches (they read
 # prediction files that are not in the project).
 FOLLOWUP_DIR = GOLDEN_DIR / "followup"
-FOLLOWUP_SCRIPTS = ("analyze_ablation", "summarize_test")
+FOLLOWUP_RUNS: tuple[tuple[str, ...], ...] = (
+    ("ablation", "--summary-only"),
+    ("summarize-test",),
+)
 FOLLOWUP_TABLES = ("results/ablation/ablation_slices_val.csv",)
 FOLLOWUP_FIGURES = (
     "results/figures/ablation_val.png",
@@ -56,26 +59,27 @@ FOLLOWUP_FIGURES = (
 COPIED = ("src", "scripts", "configs", "docs", "results", "pytest.ini")
 TIMEOUT_S = 600
 
-# Scripts in the order of scripts/reproduce.sh (report_env first: it reads the
-# registry the baselines append to). Training is never launched: every grid,
-# seed and ablation run is stored.
-SCRIPT_RUNS: tuple[tuple[str, ...], ...] = (
-    ("report_env",),
-    ("run_audit",),
-    ("select_subset",),
-    ("build_panel",),
-    ("build_features",),
-    ("run_baseline",),
-    ("run_grid", "--resume"),
-    ("run_seeds", "--resume"),
-    ("compare_models",),
-    ("run_ablation", "--resume"),
-    ("analyze_ablation",),
-    ("summarize_test",),
+# Commands in the order of scripts/reproduce.sh (report-env first: it reads the
+# registry the baselines append to), with the options the golden outputs were
+# recorded with. Training is never launched: every grid, seed and ablation run
+# is stored.
+COMMAND_RUNS: tuple[tuple[str, ...], ...] = (
+    ("report-env",),
+    ("audit",),
+    ("select-subset",),
+    ("build-panel",),
+    ("build-features",),
+    ("baseline",),
+    ("grid", "--resume"),
+    ("seeds", "--resume"),
+    ("compare",),
+    ("ablation", "--runs-only", "--resume"),
+    ("ablation", "--summary-only"),
+    ("summarize-test",),
 )
 # These two read stored prediction files that are not part of the project;
 # they stop there, after writing every table that needs no predictions.
-STOP_AT_MISSING_PREDICTIONS = {"analyze_ablation", "summarize_test"}
+STOP_AT_MISSING_PREDICTIONS = {"ablation --summary-only", "summarize-test"}
 MISSING_PREDICTIONS_EXIT = 3
 
 # Fields that describe when or where a run happened, never what it computed.
@@ -83,15 +87,18 @@ REGISTRY_IDENTITY = ["run_name", "model", "group", "seed", "config_hash", "subse
 SUBSET_HASH_LENGTH = 12  # as src/infrastructure/run_registry.py
 VOLATILE_METRIC_COLUMNS = ["runtime_s"]
 VOLATILE_SUBSET_KEY = "generated"
+# The stored subset file is frozen byte for byte (its fingerprint is in every
+# run of the registry); its header still names the program that wrote it then.
+SUBSET_HEADER_PREFIX = "# Written by "
 ENVIRONMENT_SECTIONS = ("## Hardware", "## Software")
 ENVIRONMENT_COMMIT_LINE = "- Code version when this file was written:"
 
 NAIVE = ("naive_lag7", "naive_lag364", "naive_mean4w")
 EXPECTED_OUTPUTS: dict[str, str] = {
-    # report_env
+    # report-env
     "docs/compute_budget.md": "exact",
     "docs/environment.md": "environment",
-    # run_audit
+    # audit
     "docs/audit_report.md": "exact",
     "results/audit/audit_summary.json": "exact",
     **{
@@ -117,26 +124,26 @@ EXPECTED_OUTPUTS: dict[str, str] = {
             "zero_share_by_family_train",
         )
     },
-    # select_subset
+    # select-subset
     "configs/subset.yaml": "subset",
     "results/audit/subset_structural_check.json": "exact",
-    # build_panel
+    # build-panel
     "data/processed/panel.parquet": "exact",
     "docs/data_card.md": "exact",
     "results/figures/clean_example_series_train.png": "pixels",
-    # build_features
+    # build-features
     **{
         f"models/scalers/{name}.json": "exact"
         for name in ("category_encoder", "covariate_scaler", "target_scaler")
     },
-    # run_baseline
+    # baseline
     **{f"results/metrics/{name}_val.csv": "metrics" for name in NAIVE},
     **{f"results/metrics/{name}_val_by_h.csv": "metrics" for name in NAIVE},
     **{f"results/metrics/{name}_val_by_family.csv": "exact" for name in NAIVE},
     **{f"results/metrics/{name}_val_by_store.csv": "exact" for name in NAIVE},
     "results/figures/baseline_wape_by_horizon_val.png": "pixels",
     "results/runs/runs.csv": "registry",
-    # run_grid, run_seeds
+    # grid, seeds
     "results/tuning/grid_val.csv": "exact",
     "results/tuning/selected.yaml": "exact",
     "results/metrics/seeds_val.csv": "exact",
@@ -144,14 +151,14 @@ EXPECTED_OUTPUTS: dict[str, str] = {
     **{
         f"configs/final/{name}.yaml": "exact" for name in ("gru", "lgbm", "transformer")
     },
-    # compare_models
+    # compare
     "results/metrics/compare_val.csv": "exact",
     "results/metrics/compare_val_family_h14.csv": "exact",
     "results/figures/compare_wape_by_horizon_val.png": "pixels",
-    # analyze_ablation (tables written before the missing predictions)
+    # ablation --summary-only (tables written before the missing predictions)
     "results/ablation/ablation_val.csv": "exact",
     "results/ablation/ablation_decision.yaml": "exact",
-    # summarize_test (tables from the stored test metrics, no panel, no model)
+    # summarize-test (tables from the stored test metrics, no panel, no model)
     **{
         f"results/test/{name}.csv": "exact"
         for name in (
@@ -190,13 +197,13 @@ def make_sandbox(root: Path, panel: Path | None = None) -> Path:
     return root
 
 
-def run_script(sandbox: Path, name: str, *args: str) -> subprocess.CompletedProcess:
-    """Run one script of the sandbox through :func:`run`, in a fresh interpreter."""
+def run_command(sandbox: Path, *command: str) -> subprocess.CompletedProcess:
+    """Run one command in the sandbox through :func:`run`, in a fresh interpreter."""
     # The sandbox comes first on the path, so its src/ is the one imported;
     # the project root after it provides this module.
     env = {**os.environ, "PYTHONPATH": str(PROJECT_ROOT)}
     return subprocess.run(
-        [sys.executable, "-m", "tests.golden_outputs", "run", name, *args],
+        [sys.executable, "-m", "tests.golden_outputs", "run", *command],
         cwd=sandbox,
         env=env,
         capture_output=True,
@@ -206,38 +213,35 @@ def run_script(sandbox: Path, name: str, *args: str) -> subprocess.CompletedProc
     )
 
 
-def run(name: str, args: list[str]) -> None:
-    """Run ``scripts/{name}.py`` in the current directory, without git check or training."""
+def run(command: list[str]) -> None:
+    """Run a command of the command line in the current directory, without git check or training."""
     sys.path.insert(0, str(Path.cwd()))
+    label = " ".join(command)
 
     def no_training(launcher: Any, run: Any) -> None:
-        raise SystemExit(f"{name} tried to launch a run: {run}")
+        raise SystemExit(f"{label} tried to launch a run: {run}")
 
     def no_git_check(*check_args: Any, **kwargs: Any) -> None:
         """The sandbox is not a git checkout."""
 
-    # Patched where they are defined, before the script imports them by name.
+    # Patched where they are defined; the commands import them when they run.
     importlib.import_module(
         "src.infrastructure.run_registry"
     ).require_clean_worktree = no_git_check
-    # Every launcher the scripts build refuses to train.
+    # Every launcher the commands build refuses to train.
     launcher = importlib.import_module("src.infrastructure.process_launcher")
     launcher.SubprocessLauncher.launch = no_training
     launcher.SubprocessLauncher.launch_test = no_training
 
-    spec = importlib.util.spec_from_file_location(name, Path("scripts") / f"{name}.py")
-    script = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(script)
-    if hasattr(script, "require_clean_worktree"):
-        script.require_clean_worktree = no_git_check
-    sys.argv = [name, *args]
+    cli = importlib.import_module("src.interfaces.cli")
     try:
-        script.main()
+        code = cli.main(command)
     except FileNotFoundError as missing:
-        if name in STOP_AT_MISSING_PREDICTIONS and "/predictions/" in str(missing):
+        if label in STOP_AT_MISSING_PREDICTIONS and "/predictions/" in str(missing):
             print(f"stopped at missing stored predictions: {missing.filename}")
             raise SystemExit(MISSING_PREDICTIONS_EXIT) from missing
         raise
+    raise SystemExit(code)
 
 
 def written_files(sandbox: Path, since: float) -> set[str]:
@@ -252,16 +256,17 @@ def written_files(sandbox: Path, since: float) -> set[str]:
     }
 
 
-def run_all_scripts(sandbox: Path) -> tuple[dict[str, int], set[str]]:
-    """Exit code of every script and the set of files they wrote."""
+def run_all_commands(sandbox: Path) -> tuple[dict[str, int], set[str]]:
+    """Exit code of every command run and the set of files they wrote."""
     since = time.time()
     time.sleep(0.01)
     exit_codes = {}
-    for name, *args in SCRIPT_RUNS:
-        result = run_script(sandbox, name, *args)
-        exit_codes[name] = result.returncode
+    for command in COMMAND_RUNS:
+        label = " ".join(command)
+        result = run_command(sandbox, *command)
+        exit_codes[label] = result.returncode
         if result.returncode not in (0, MISSING_PREDICTIONS_EXIT):
-            raise RuntimeError(f"{name} failed:\n{result.stdout}\n{result.stderr}")
+            raise RuntimeError(f"{label} failed:\n{result.stdout}\n{result.stderr}")
     return exit_codes, written_files(sandbox, since)
 
 
@@ -292,7 +297,7 @@ def _subset_lines(path: Path) -> list[str]:
     return [
         line
         for line in path.read_text(encoding="utf-8").splitlines()
-        if not line.startswith(f"{VOLATILE_SUBSET_KEY}:")
+        if not line.startswith((f"{VOLATILE_SUBSET_KEY}:", SUBSET_HEADER_PREFIX))
     ]
 
 
@@ -502,10 +507,12 @@ def run_analysis_sandbox(root: Path) -> tuple[Path, set[str]]:
 
     since = time.time()
     time.sleep(0.01)
-    for name in ("run_analysis", *FOLLOWUP_SCRIPTS):
-        result = run_script(sandbox, name)
+    for command in (("analysis",), *FOLLOWUP_RUNS):
+        result = run_command(sandbox, *command)
         if result.returncode != 0:
-            raise RuntimeError(f"{name} failed:\n{result.stdout}\n{result.stderr}")
+            raise RuntimeError(
+                f"{' '.join(command)} failed:\n{result.stdout}\n{result.stderr}"
+            )
     return sandbox, written_files(sandbox, since)
 
 
@@ -581,20 +588,19 @@ def write_analysis_fixtures(overwrite: bool) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    commands = parser.add_subparsers(dest="command", required=True)
-    runner = commands.add_parser("run", help="run one script of the current sandbox")
-    runner.add_argument("script")
-    runner.add_argument("args", nargs=argparse.REMAINDER)
-    writer = commands.add_parser("write-analysis", help="record the analysis fixtures")
+    actions = parser.add_subparsers(dest="action", required=True)
+    runner = actions.add_parser("run", help="run one command in the current sandbox")
+    runner.add_argument("command", nargs=argparse.REMAINDER)
+    writer = actions.add_parser("write-analysis", help="record the analysis fixtures")
     writer.add_argument("--overwrite", action="store_true")
-    followup = commands.add_parser(
+    followup = actions.add_parser(
         "write-followup", help="record the ablation and test-summary fixtures"
     )
     followup.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
-    if args.command == "run":
-        run(args.script, args.args)
-    elif args.command == "write-analysis":
+    if args.action == "run":
+        run(args.command)
+    elif args.action == "write-analysis":
         write_analysis_fixtures(args.overwrite)
     else:
         write_followup_fixtures(args.overwrite)

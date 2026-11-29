@@ -6,7 +6,7 @@ for two questions, of the validation forecasts (248 origins, targets
 2016-04-01 ... 2016-12-31). No model, setting, feature or protocol was changed
 after the test evaluation, and no model was fitted or run for this analysis.
 Code: `src/analysis/diagnostics.py`, `src/analysis/figures.py`,
-`scripts/run_analysis.py`; settings: `configs/analysis.yaml`; tables:
+the `analysis` command; settings: `configs/analysis.yaml`; tables:
 `results/analysis/`; figures: `results/figures/analysis_*.png`.
 
 **Conventions.**

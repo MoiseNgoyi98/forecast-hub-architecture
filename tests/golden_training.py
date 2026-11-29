@@ -169,7 +169,7 @@ def real_panel_inputs_exist() -> bool:
 
 
 def build_real_panel() -> pd.DataFrame:
-    """The panel rebuilt from data/raw/ with the settings scripts/build_panel.py uses."""
+    """The panel rebuilt from data/raw/ with the settings the build-panel command uses."""
     config = load_config(BASE_CONFIG_PATH)
     subset = load_config(SUBSET_CONFIG_PATH)
     return cleaning.build_panel(

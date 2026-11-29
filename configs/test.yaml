@@ -2,7 +2,7 @@
 # evaluation (pre-registered)"). Fixed before the test period is opened; no
 # setting here or in configs/final/ changes afterwards.
 
-# scripts/evaluate_test.py runs only on a commit carrying this tag.
+# The evaluate-test command runs only on a commit carrying this tag.
 freeze_tag: pre-test-freeze
 results_dir: results/test
 

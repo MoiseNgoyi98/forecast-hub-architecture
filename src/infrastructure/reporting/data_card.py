@@ -73,8 +73,9 @@ def write_data_card(
         "# Data card - `data/processed/panel.parquet`",
         "",
         (
-            "Produced by `python scripts/build_panel.py`. Column definitions come from "
-            "`src/data/schema.py`; feature code must read `availability` from there."
+            "Produced by `python -m src.interfaces.cli build-panel`. Column definitions "
+            "come from `src/domain/schema.py`; feature code must read `availability` "
+            "from there."
         ),
         "",
         "## Columns",

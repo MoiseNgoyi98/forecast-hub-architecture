@@ -1,6 +1,6 @@
-"""Golden outputs: every file the scripts write must stay what the current code writes.
+"""Golden outputs: every file the commands write must stay what the current code writes.
 
-The scripts run in a sandbox copy of the project (tests/golden_outputs.py);
+The commands run in a sandbox copy of the project (tests/golden_outputs.py);
 their outputs are compared with the files of the repository, exactly, except
 the fields that record when or where a run happened (tests/golden/README.md).
 The model analysis runs on substitute inputs built from validation data only
@@ -34,7 +34,7 @@ from tests.golden_outputs import (
     compare,
     followup_outputs,
     make_sandbox,
-    run_all_scripts,
+    run_all_commands,
     run_analysis_sandbox,
 )
 
@@ -53,14 +53,14 @@ pytestmark = [
 
 
 @pytest.fixture(scope="module")
-def scripts_run(tmp_path_factory) -> tuple[Path, dict[str, int], set[str]]:
-    sandbox = make_sandbox(tmp_path_factory.mktemp("scripts") / "sandbox")
-    exit_codes, written = run_all_scripts(sandbox)
+def commands_run(tmp_path_factory) -> tuple[Path, dict[str, int], set[str]]:
+    sandbox = make_sandbox(tmp_path_factory.mktemp("commands") / "sandbox")
+    exit_codes, written = run_all_commands(sandbox)
     return sandbox, exit_codes, written
 
 
-def test_scripts_finish_or_stop_at_missing_predictions(scripts_run) -> None:
-    _, exit_codes, _ = scripts_run
+def test_commands_finish_or_stop_at_missing_predictions(commands_run) -> None:
+    _, exit_codes, _ = commands_run
     for name, code in exit_codes.items():
         expected = (
             MISSING_PREDICTIONS_EXIT if name in STOP_AT_MISSING_PREDICTIONS else 0
@@ -68,14 +68,14 @@ def test_scripts_finish_or_stop_at_missing_predictions(scripts_run) -> None:
         assert code == expected, name
 
 
-def test_scripts_write_exactly_the_expected_files(scripts_run) -> None:
-    _, _, written = scripts_run
+def test_commands_write_exactly_the_expected_files(commands_run) -> None:
+    _, _, written = commands_run
     assert written == set(EXPECTED_OUTPUTS) | UNTRACKED_OUTPUTS
 
 
 @pytest.mark.parametrize("path", sorted(EXPECTED_OUTPUTS))
-def test_script_output_matches_the_repository(scripts_run, path: str) -> None:
-    sandbox, _, _ = scripts_run
+def test_command_output_matches_the_repository(commands_run, path: str) -> None:
+    sandbox, _, _ = commands_run
     rule = EXPECTED_OUTPUTS[path]
     assert compare(rule, sandbox / path, PROJECT_ROOT / path, sandbox) == []
 

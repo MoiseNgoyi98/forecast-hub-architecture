@@ -1,27 +1,27 @@
 flowchart LR
     subgraph data ["Data"]
         direction TB
-        raw["Raw Kaggle CSV files<br/>data/raw"] --> audit["Data audit<br/>run_audit.py"]
-        audit --> subset["Subset: 10 stores x 5 families,<br/>chosen on train only<br/>select_subset.py"]
-        subset --> panel["Clean daily panel and schema<br/>build_panel.py"]
+        raw["Raw Kaggle CSV files<br/>data/raw"] --> audit["Data audit<br/>command audit"]
+        audit --> subset["Subset: 10 stores x 5 families,<br/>chosen on train only<br/>command select-subset"]
+        subset --> panel["Clean daily panel and schema<br/>command build-panel"]
     end
     subgraph prep ["Protocol and features"]
         direction TB
-        split["Chronological split:<br/>train / validation / test locked<br/>split.py"] --> feats["Features and windows,<br/>scalers fitted on train<br/>build_features.py"]
+        split["Chronological split:<br/>train / validation / test locked<br/>periods.py"] --> feats["Features and windows,<br/>scalers fitted on train<br/>command build-features"]
         feats --> models["Models: 3 seasonal-naive baselines,<br/>GRU, compact Transformer, LightGBM"]
         models --> harness["Rolling-origin harness<br/>h = 7, 14, 28 days<br/>backtest.py"]
     end
     subgraph selection ["Validation"]
         direction TB
-        val["Fair tuning and 3 seeds<br/>run_grid.py, run_seeds.py"] --> select{"Model selection"}
-        select --> ablation["Feature ablation A / B / C<br/>run_ablation.py"]
+        val["Fair tuning and 3 seeds<br/>commands grid, seeds"] --> select{"Model selection"}
+        select --> ablation["Feature ablation A / B / C<br/>command ablation"]
         ablation --> rule{"Ablation rule"}
     end
     subgraph final ["Test and analysis"]
         direction TB
-        freeze["Freeze: configs/final<br/>git tag pre-test-freeze"] --> testeval["Refit on train + validation,<br/>single test evaluation<br/>evaluate_test.py"]
+        freeze["Freeze: configs/final<br/>git tag pre-test-freeze"] --> testeval["Refit on train + validation,<br/>single test evaluation<br/>command evaluate-test"]
         locked[("Test period<br/>locked until this step")] -.->|"opened once"| testeval
-        testeval --> analysis["Analysis and report<br/>run_analysis.py"]
+        testeval --> analysis["Analysis and report<br/>command analysis"]
     end
     data --> prep
     prep --> selection

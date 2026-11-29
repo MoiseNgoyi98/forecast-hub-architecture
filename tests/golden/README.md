@@ -129,27 +129,29 @@ processes gave identical weights, histories and forecasts; the tests in
 rebuilds the panel from `data/raw/` (train, stores, oil, holidays_events and
 transactions; never `test.csv` or `sample_submission.csv`) with the stores and
 families of `configs/subset.yaml` and the panel settings of
-`configs/base.yaml`, exactly as `scripts/build_panel.py` does, and compares it
+`configs/base.yaml`, exactly as the `build-panel` command does, and compares it
 with `data/processed/panel.parquet` (84,350 rows) exactly. Building the panel
 reads every date by design; the stored panel is read through `load_panel`
 with the test lock opened in memory only, and nothing is scored. The test
 takes about half a second and is skipped when `data/raw/` or the stored panel
 is missing (`data/` is not under version control).
 
-## Golden outputs of the scripts
+## Golden outputs of the commands
 
 `tests/test_golden_outputs.py` (marked `slow`, about 25 s, needs `data/`) runs
-every script in the order of `scripts/reproduce.sh` inside a sandbox copy of
-the project (`tests/golden_outputs.py`): `src/`, `scripts/`, `configs/`,
-`docs/` and `results/` copied into a temporary directory, `data/raw/` linked
-read-only, the stored panel copied. Two changes are made to every script run:
-the git check of an official run is skipped (the sandbox is no checkout) and
-launching a training run fails, so the grid, seed and ablation scripts only
-rebuild their summaries from the stored runs. Nothing is written to the
-repository.
+every command of the pipeline in the order of `scripts/reproduce.sh` inside a
+sandbox copy of the project (`tests/golden_outputs.py`): `src/`, `scripts/`,
+`configs/`, `docs/` and `results/` copied into a temporary directory,
+`data/raw/` linked read-only, the stored panel copied. Two changes are made to
+every command run: the git check of an official run is skipped (the sandbox is
+no checkout) and launching a training run fails, so the grid, seed and
+ablation commands only rebuild their summaries from the stored runs. Nothing
+is written to the repository. The outputs were recorded with one script per
+command, before the logic moved into the commands; the commands write the same
+files.
 
-The 56 files the scripts write are compared with the files of the repository;
-the test also requires that the scripts write exactly these files (plus the
+The 56 files the commands write are compared with the files of the repository;
+the test also requires that the commands write exactly these files (plus the
 three baseline prediction files, which are not under version control). The
 ablation summary and the test summary stop at prediction files that are not
 part of the project, after writing their tables. The audit, the subset
@@ -162,7 +164,7 @@ happened, never what it computed:
 | File | Field not compared | Why |
 |------|--------------------|-----|
 | `results/metrics/naive_*_val.csv`, `naive_*_val_by_h.csv` | `runtime_s` | wall-clock seconds of the run |
-| `configs/subset.yaml` | the `generated:` line | the date the file is written |
+| `configs/subset.yaml` | the `generated:` line and the header comment | the date the file is written; the header names the program that wrote the file. The stored file is frozen byte for byte (its fingerprint is in every registry row), so its header still names the script of its date |
 | `results/runs/runs.csv` | everything but the identity columns `run_name`, `model`, `group`, `seed`, `config_hash`, `subset_hash` | the registry appends a row per run (status, times, timestamp, git state and machine change); the stored rows must be unchanged and each appended row must repeat the identity of its stored run. Its `subset_hash` is the fingerprint of the subset file the run used, so it is compared with the fingerprint of that file (equal to the stored file apart from its `generated:` date) |
 | `docs/environment.md` | the commit line and the bullets of the "Hardware" and "Software" sections | the commit and the machine the document was written on |
 
@@ -196,10 +198,10 @@ python -m tests.golden_outputs write-analysis --overwrite
 
 ### Ablation slices and figures, test-summary figure
 
-In the scripts sandbox, the ablation summary and the test summary stop at
+In the commands sandbox, the ablation summary and the test summary stop at
 prediction files that are not in the project, after writing their tables. On
 the substitute inputs above they run to the end, after the analysis
-(`FOLLOWUP_SCRIPTS`); recorded with the scripts as they were before their
+(`FOLLOWUP_RUNS`); recorded with the scripts as they were before their
 logic moved:
 
 - `followup/ablation_slices_val.csv`: GRU A, B, C, WAPE by promotion day, day

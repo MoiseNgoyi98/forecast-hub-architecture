@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-SUBSET_HEADER = "# Written by scripts/select_subset.py. Do not edit by hand.\n"
+SUBSET_HEADER = "# Written by the select-subset command. Do not edit by hand.\n"
 
 
 def write_subset_config(

@@ -15,7 +15,7 @@ Split (chronological): train 2013-01-01 → 2016-03-31, validation
 
 ## Pipeline overview
 
-Each stage names the script or file that implements it. The test period is
+Each stage names the command or module that implements it. The test period is
 kept apart and joins the pipeline only at the single test evaluation, after
 every setting has been frozen. Diamonds mark the two decision points, both
 taken on validation scores only. The Mermaid sources are in
@@ -23,21 +23,21 @@ taken on validation scores only. The Mermaid sources are in
 
 ```mermaid
 flowchart TD
-    raw["Raw Kaggle CSV files<br/>data/raw"] --> audit["Data audit<br/>run_audit.py"]
-    audit --> subset["Subset: 10 stores x 5 families, chosen on train only<br/>select_subset.py"]
-    subset --> panel["Clean daily panel and schema<br/>build_panel.py"]
-    panel --> split["Chronological split: train / validation / test locked<br/>split.py"]
-    split --> feats["Features and windows, scalers fitted on train<br/>build_features.py"]
+    raw["Raw Kaggle CSV files<br/>data/raw"] --> audit["Data audit<br/>command audit"]
+    audit --> subset["Subset: 10 stores x 5 families, chosen on train only<br/>command select-subset"]
+    subset --> panel["Clean daily panel and schema<br/>command build-panel"]
+    panel --> split["Chronological split: train / validation / test locked<br/>periods.py"]
+    split --> feats["Features and windows, scalers fitted on train<br/>command build-features"]
     feats --> models["Models: 3 seasonal-naive baselines, GRU,<br/>compact Transformer, LightGBM"]
     models --> harness["Rolling-origin harness, h = 7, 14, 28 days<br/>backtest.py"]
-    harness --> val["Validation: fair tuning and 3 seeds<br/>run_grid.py, run_seeds.py"]
+    harness --> val["Validation: fair tuning and 3 seeds<br/>commands grid, seeds"]
     val --> select{"Model selection<br/>validation scores only"}
-    select --> ablation["Feature ablation A / B / C<br/>run_ablation.py"]
+    select --> ablation["Feature ablation A / B / C<br/>command ablation"]
     ablation --> rule{"Ablation rule<br/>feature group per model"}
     rule --> freeze["Freeze: configs/final<br/>git tag pre-test-freeze"]
-    freeze --> testeval["Refit on train + validation,<br/>single test evaluation<br/>evaluate_test.py"]
+    freeze --> testeval["Refit on train + validation,<br/>single test evaluation<br/>command evaluate-test"]
     locked[("Test period 2017-01-01 to 2017-08-15<br/>locked until this step")] -.->|"opened once"| testeval
-    testeval --> analysis["Analysis and report<br/>run_analysis.py"]
+    testeval --> analysis["Analysis and report<br/>command analysis"]
 
     classDef decision fill:#fff4d6,stroke:#b8860b,color:#222
     classDef lockedNode fill:#fde2e2,stroke:#b22222,color:#222,stroke-width:2px
@@ -112,7 +112,7 @@ configs/          YAML configurations (base.yaml, features.yaml, models/, final/
 data/raw/         original Kaggle CSV files (not versioned)
 data/processed/   processed datasets (not versioned)
 src/              source code: data, features, models, train, eval, analysis, utils
-scripts/          reproduce.sh, and one wrapper per command of the command-line interface
+scripts/          reproduce.sh: the whole pipeline, one command after another
 Dockerfile        container of the forecast service (compose.yaml mounts data and models)
 tests/            pytest tests
 results/          metrics, predictions, figures, run registry (results/runs/runs.csv)
@@ -159,7 +159,7 @@ results exist (`docs/protocol.md`). Without the flag, the stored results in
 ### Command-line interface
 
 Every step is a command of one interface; `scripts/reproduce.sh` calls them in
-order, and each script of `scripts/` runs its command with the same options.
+order.
 
 ```bash
 python -m src.interfaces.cli --list              # the commands
@@ -168,22 +168,22 @@ python -m src.interfaces.cli train --model gru --group B
 python -m src.interfaces.cli compare --runs naive_lag364 gru_B lgbm_B
 ```
 
-| step | command | script |
-|---|---|---|
-| audit | `audit` | `run_audit.py` |
-| subset | `select-subset` | `select_subset.py` |
-| panel | `build-panel` | `build_panel.py` |
-| features | `build-features` | `build_features.py` |
-| baselines | `baseline [--official]` | `run_baseline.py` |
-| one training run | `train --model ... [--group] [--set] [--seed] [--official]` | `train.py` |
-| tuning grid | `grid [--models] [--resume]` | `run_grid.py` |
-| seeds | `seeds [--resume]` | `run_seeds.py` |
-| comparison | `compare [--runs]` | `compare_models.py` |
-| ablation | `ablation [--models] [--resume] [--runs-only \| --summary-only]` | `run_ablation.py` (`--runs-only`), `analyze_ablation.py` (`--summary-only`) |
-| test evaluation | `evaluate-test --unlock-test [--resume]` | `evaluate_test.py` |
-| test summary | `summarize-test` | `summarize_test.py` |
-| analysis | `analysis` | `run_analysis.py` |
-| environment | `report-env` | `report_env.py` |
+| step | command |
+|---|---|
+| audit | `audit` |
+| subset | `select-subset` |
+| panel | `build-panel` |
+| features | `build-features` |
+| baselines | `baseline [--official]` |
+| one training run | `train --model ... [--group] [--set] [--seed] [--official]` |
+| tuning grid | `grid [--models] [--resume]` |
+| seeds | `seeds [--resume]` |
+| comparison | `compare [--runs]` |
+| ablation | `ablation [--models] [--resume] [--runs-only \| --summary-only]` |
+| test evaluation | `evaluate-test --unlock-test [--resume]` |
+| test summary | `summarize-test` |
+| analysis | `analysis` |
+| environment | `report-env` |
 
 ### Forecast service, REST API and container
 

@@ -1,6 +1,6 @@
 # Data audit
 
-Produced by `python scripts/run_audit.py`; all numbers come from `results/audit/audit_summary.json`.
+Produced by `python -m src.interfaces.cli audit`; all numbers come from `results/audit/audit_summary.json`.
 Structural checks use each file's full range; behaviour checks use TRAIN only (2013-01-01 to 2016-03-31).
 No cleaning has been applied. The plan in section 4 is a proposal, reviewed before any cleaning is applied.
 

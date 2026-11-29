@@ -209,7 +209,7 @@ origins only; the test period plays no part. The plan is in
 These rules and the run list were fixed, and committed with the tag
 `pre-test-freeze`, before the test period was opened. The plan is in
 `configs/test.yaml`; the only code that reads the test period is
-`scripts/evaluate_test.py` (see "Access to the test period" below).
+the `evaluate-test` command (see "Access to the test period" below).
 
 - **Runs (15):**
   - baselines `naive_lag7`, `naive_lag364`, `naive_mean4w` (deterministic,
@@ -245,7 +245,7 @@ These rules and the run list were fixed, and committed with the tag
 
 ### Access to the test period
 
-`configs/base.yaml` keeps `allow_test: false`. `scripts/evaluate_test.py`
+`configs/base.yaml` keeps `allow_test: false`. The `evaluate-test` command
 opens the lock in memory only, and refuses to run unless all three hold:
 `--unlock-test` is given, the source paths have no uncommitted change, and
 the tag `pre-test-freeze` points at the current commit. It refuses a second

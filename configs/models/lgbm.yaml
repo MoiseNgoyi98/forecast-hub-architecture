@@ -24,7 +24,7 @@ model:
     bagging_freq: 1
     lambda_l2: 1.0
     # LightGBM never runs in a process where PyTorch has run (two OpenMP runtimes
-    # crash or deadlock together): scripts/train.py runs one model per process.
+    # crash or deadlock together): the train command runs one model per process.
     num_threads: 8
     deterministic: true
     force_row_wise: true
