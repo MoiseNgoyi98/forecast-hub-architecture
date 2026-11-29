@@ -223,7 +223,7 @@ their options; the REST API and the container; the golden fixtures; the
 content of `docs/decisions.md` and of the other forecasting documents (moved,
 not edited, apart from the references of 6.2).
 
-## 10. Questions for review
+## 10. Open questions
 
 1. **`configs/subset.yaml`**: keep the frozen file byte for byte, its header
    still naming the former script (recommended: its fingerprint is in every

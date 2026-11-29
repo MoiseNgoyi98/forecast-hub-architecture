@@ -262,7 +262,7 @@ test lock (`allow_test: false`) and the single test evaluation (no new test
 evaluation, no training); the command line and its commands (two commands
 added); the golden outputs; `docs/decisions.md`.
 
-## 9. Questions for review
+## 9. Open questions
 
 1. **Origins 2016-12-04 ... 12-31**: read the known-in-advance and static
    columns of January 2017 through the column-projected `known_future`

@@ -219,7 +219,7 @@ configuration values; the stored results, saved models and data; the test
 lock and the single test evaluation (no new test evaluation); the options of
 every action; `docs/decisions.md`.
 
-**Questions for review:** (1) the golden outputs of the audit, subset and panel
+**Open questions:** (1) the golden outputs of the audit, subset and panel
 read every date of the raw files (section 3.1), as the original runs did:
 acceptable, or should the audit golden be limited to the train-period
 checks? (2) keep the script wrappers after this step, or remove them in the

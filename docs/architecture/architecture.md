@@ -252,7 +252,7 @@ Smaller decisions, one row each: [`decision_log.md`](decision_log.md).
 | [`04_api.md`](04_api.md) | forecast service, REST API, container, latency |
 | [`quality_scenarios.md`](quality_scenarios.md) | the six quality attributes as scenarios, measured on the final code |
 | [`before_after.md`](before_after.md) | the code at the start and after each step, in one table |
-| `step2_plan.md` to `step6_plan.md` | the plan of each step, as approved before it started |
+| `step2_plan.md` to `step6_plan.md` | the plan of each step, written before it started |
 | [`adr/`](adr/), [`decision_log.md`](decision_log.md) | decisions (section 7) |
 | [`diagrams/`](diagrams/) | Mermaid sources and rendered images of this document |
 | [`docs/forecasting/`](../forecasting/protocol.md) | the forecasting study: [protocol](../forecasting/protocol.md), [data card](../forecasting/data_card.md), [audit](../forecasting/audit_report.md), [ablation](../forecasting/ablation_notes.md), [test results](../forecasting/test_results.md), [analysis](../forecasting/analysis_notes.md), [compute budget](../forecasting/compute_budget.md), [environment](../forecasting/environment.md), [decision log](../forecasting/decisions.md) (frozen) |
